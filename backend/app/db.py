@@ -164,3 +164,16 @@ class Database:
             "noise_reduction_pct":round(100*noise/total,1) if total else 0.0,
             "delivery_success_pct":round(100*delivered/(delivered+failed),1) if delivered+failed else None,
             "fallbacks_used":fallback}
+
+
+    def list_alerts(self, user_id: str, urgency: str | None = None,
+                    status: str | None = None, limit: int = 100) -> list[dict]:
+        """Return recent alerts belonging only to the authenticated account."""
+        with self._session() as s:
+            q = select(Alert).where(Alert.user_id == user_id)
+            if urgency:
+                q = q.where(Alert.urgency == urgency)
+            if status:
+                q = q.where(Alert.status == status)
+            rows = s.scalars(q.order_by(Alert.received_at.desc(), Alert.id.desc()).limit(limit)).all()
+            return [_alert_dict(row) for row in rows]
