@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
-import { getAlerts, getDeliveryAttempts, type AlertRecord, type DeliveryAttempt } from '../lib/api'
+import { getDeliveries, type DeliveryAttempt } from '../lib/api'
 
-type DeliveryRow = DeliveryAttempt & { alert: AlertRecord }
 function dateLabel(value: string) { return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) }
 
 export default function DeliveriesPage() {
-  const [rows, setRows] = useState<DeliveryRow[]>([])
+  const [rows, setRows] = useState<DeliveryAttempt[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    getAlerts({ limit: 100 }).then(async (alerts) => {
-      const attempts = await Promise.all(alerts.map(async (alert) => {
-        try { return (await getDeliveryAttempts(alert.id)).map((attempt) => ({ ...attempt, alert })) }
-        catch { return [] as DeliveryRow[] }
-      }))
-      if (active) setRows(attempts.flat().sort((a, b) => b.attempted_at.localeCompare(a.attempted_at)))
-    }).catch((err: Error) => active && setError(err.message)).finally(() => active && setLoading(false))
+    getDeliveries().then((data) => active && setRows(data))
+      .catch((err: Error) => active && setError(err.message))
+      .finally(() => active && setLoading(false))
     return () => { active = false }
   }, [])
 
