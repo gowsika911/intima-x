@@ -1,17 +1,41 @@
-# Python cache
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 .venv/
 venv/
+env/
 
-# SQLite runtime database
-*.db
-*.sqlite3
-
-# Test cache
-.pytest_cache/
-
-# Local environment files
+# Environment and secrets
 .env
+.env.*
+!.env.example
+
+# Databases and runtime data
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Node.js
+node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Build and tooling output
+build/
+dist/
+*.egg-info/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
