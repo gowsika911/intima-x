@@ -14,7 +14,6 @@ export default function AlertsPage() {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
     getAlerts({ urgency: filter === 'all' ? undefined : filter, limit: 200 })
       .then((data) => active && setAlerts(data))
       .catch((err: Error) => active && setError(err.message))
@@ -24,7 +23,7 @@ export default function AlertsPage() {
 
   return <div className="page-stack">
     <section className="page-heading page-heading-row"><div><div className="page-eyebrow"><span /> NOTIFICATION STREAM</div><h1>All alerts</h1><p>Review every notification processed by your workspace.</p></div><Link to="/app/send" className="primary-action">＋ Send alert</Link></section>
-    <section className="panel alerts-panel"><div className="filter-bar"><div className="filter-tabs" role="group" aria-label="Filter alerts by urgency">{filters.map((item) => <button key={item} className={filter === item ? 'filter-tab selected' : 'filter-tab'} onClick={() => setFilter(item)}>{item === 'all' ? 'All priorities' : item}</button>)}</div><span className="result-count">{loading ? 'Loading...' : `${alerts.length} alerts`}</span></div>
+    <section className="panel alerts-panel"><div className="filter-bar"><div className="filter-tabs" role="group" aria-label="Filter alerts by urgency">{filters.map((item) => <button key={item} className={filter === item ? 'filter-tab selected' : 'filter-tab'} onClick={() => { setLoading(true); setError(''); setFilter(item) }}>{item === 'all' ? 'All priorities' : item}</button>)}</div><span className="result-count">{loading ? 'Loading...' : `${alerts.length} alerts`}</span></div>
       {error && <div className="inline-error" role="alert">{error}</div>}
       {loading ? <div className="table-loading"><span className="loading-orb" /> Loading alert history...</div> : alerts.length === 0 ? <div className="empty-state"><span className="empty-icon">◉</span><strong>No matching alerts</strong><p>Try another priority or send a new alert.</p><Link to="/app/send" className="text-link">Send an alert →</Link></div> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Notification</th><th>Priority</th><th>Status</th><th>Source</th><th>Received</th></tr></thead><tbody>{alerts.map((alert) => <tr key={alert.id}><td><div className="alert-cell"><span className={`urgency-mark urgency-${alert.urgency}`} /><span><strong>{alert.text}</strong><small>Alert #{alert.id}</small></span></div></td><td><span className={`priority-text priority-${alert.urgency}`}>{alert.urgency}</span></td><td><StatusPill value={alert.status} /></td><td className="muted-cell">{alert.source}</td><td className="muted-cell">{dateLabel(alert.received_at)}</td></tr>)}</tbody></table></div>}
     </section>
