@@ -198,7 +198,7 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
             raise HTTPException(404, "Alert not found")
         if alert["status"] != "failed":
             raise HTTPException(409, "Only failed alerts can be retried")
-        db.update_alert(alert_id, simulate_failures="")
+        db.update_alert(alert_id, simulate_failures=[])
         alert = db.get_alert(alert_id, alert["user_id"])
         status = deliver(db, alert, datetime.now())
         return db.get_alert(alert_id, alert["user_id"]) | {"retry_result": status}
