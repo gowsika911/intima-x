@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'\nimport type { FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { getProfile, updateQuietHours, type UserProfile } from '../lib/api'
 
 export default function SettingsPage() {
