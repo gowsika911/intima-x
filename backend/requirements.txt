@@ -11,3 +11,5 @@ email-validator>=2.2
 PyJWT>=2.9,<3.0
 pwdlib[argon2]>=0.2,<1.0
 slowapi>=0.1.9,<1.0
+scikit-learn>=1.5,<2.0
+joblib>=1.4,<2.0
