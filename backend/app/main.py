@@ -129,6 +129,13 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     ):
         return db.list_alerts(user_id, urgency=urgency, status=status, limit=limit)
 
+    @app.get("/deliveries")
+    def list_deliveries(
+        limit: int = Query(default=200, ge=1, le=500),
+        user_id: str = Depends(current_user),
+    ):
+        return db.list_delivery_attempts(user_id, limit=limit)
+
     @app.get("/alerts/{alert_id}")
     def get_alert(alert_id: int, user_id: str = Depends(current_user)):
         alert = db.get_alert(alert_id, None if legacy else user_id)
