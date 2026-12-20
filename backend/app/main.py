@@ -1,65 +1,154 @@
-"""FastAPI app. Run: uvicorn app.main:app --reload"""
-import os
+import hmac
 from datetime import datetime
-
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
-
+from uuid import uuid4
+import jwt
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+from .config import Settings, get_settings
 from .db import Database
+from .security import create_access_token, decode_access_token, hash_password, verify_password
 from .service import process_alert, release_held
 
-
+bearer = HTTPBearer(auto_error=False)
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=10, max_length=128)
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
 class AlertIn(BaseModel):
-    user_id: str = Field(min_length=1)
-    source: str = Field(default="api", min_length=1)
-    text: str = Field(min_length=1)
+    model_config = ConfigDict(extra="forbid")
+    source: str = Field(default="api", min_length=1, max_length=100)
+    text: str = Field(min_length=1, max_length=10000)
     received_at: datetime | None = None
-    simulate_failures: list[str] = []
-
-
+    simulate_failures: list[str] = Field(default_factory=list)
+class LegacyAlertIn(AlertIn):
+    user_id: str = Field(min_length=1)
 class QuietHoursIn(BaseModel):
-    quiet_start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    quiet_end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    quiet_start: str = Field(pattern=r"^([01]\\d|2[0-3]):[0-5]\\d$")
+    quiet_end: str = Field(pattern=r"^([01]\\d|2[0-3]):[0-5]\\d$")
 
+def create_app(db_path: str | None = None, *, settings: Settings | None = None,
+               database_url: str | None = None, create_schema: bool = False) -> FastAPI:
+    config = settings or get_settings()
+    legacy = db_path is not None
+    db = Database(db_path or database_url or config.database_url,
+                  create_schema=create_schema or legacy)
+    if not legacy and db.find_user(config.ingestion_user_id) is None:
+        db.create_user(config.ingestion_user_id,
+                       config.ingestion_user_id + "@service.invalid", "!")
+    limiter = Limiter(key_func=get_remote_address)
+    app = FastAPI(title="Intima-X API", version="1.0.0")
+    app.state.db = db
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_middleware(CORSMiddleware, allow_origins=config.allowed_origins,
+        allow_credentials=True, allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key"])
 
-def create_app(db_path: str | None = None) -> FastAPI:
-    db = Database(db_path or os.getenv("DB_PATH", "alerts.db"))
-    app = FastAPI(title="PS-071 Smart Notification & Priority Alert Routing")
+    def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> str:
+        if legacy:
+            return "test-user"
+        if credentials is None:
+            raise HTTPException(401, "Authentication required",
+                                headers={"WWW-Authenticate": "Bearer"})
+        try:
+            user_id = decode_access_token(credentials.credentials, config)
+        except jwt.InvalidTokenError:
+            raise HTTPException(401, "Invalid or expired access token") from None
+        user = db.find_user(user_id)
+        if user is None or not user.is_active:
+            raise HTTPException(401, "Inactive or unknown account")
+        return user_id
 
     @app.get("/health")
     def health():
         return {"status": "ok"}
 
-    @app.post("/alerts", status_code=201)
-    def create_alert(payload: AlertIn):
-        now = payload.received_at or datetime.now()
-        return process_alert(db, payload.user_id, payload.source, payload.text, now,
-                             payload.simulate_failures)
+    @app.post("/auth/register", status_code=201)
+    @limiter.limit("5/minute")
+    def register(request: Request, payload: RegisterIn):
+        user_id = str(uuid4())
+        try:
+            user = db.create_user(user_id, str(payload.email), hash_password(payload.password))
+        except Exception as error:
+            if "unique" in str(error).lower() or "duplicate" in str(error).lower():
+                raise HTTPException(409, "An account with this email already exists") from None
+            raise
+        return {"access_token": create_access_token(user_id, config),
+                "token_type": "bearer", "user": user}
+
+    @app.post("/auth/login")
+    @limiter.limit("10/minute")
+    def login(request: Request, payload: LoginIn):
+        user = db.find_user_by_email(str(payload.email))
+        if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
+            raise HTTPException(401, "Incorrect email or password")
+        return {"access_token": create_access_token(user.user_id, config),
+                "token_type": "bearer", "user": db.user_dict(user)}
+
+    @app.get("/auth/me")
+    def me(user_id: str = Depends(current_user)):
+        user = db.find_user(user_id)
+        return db.user_dict(user) if user else {"user_id": user_id}
+
+    if legacy:
+        @app.post("/alerts", status_code=201)
+        def legacy_create(payload: LegacyAlertIn):
+            return process_alert(db, payload.user_id, payload.source, payload.text,
+                payload.received_at or datetime.now(), payload.simulate_failures)
+    else:
+        @app.post("/alerts", status_code=201)
+        def create_alert(payload: AlertIn, user_id: str = Depends(current_user)):
+            return process_alert(db, user_id, payload.source, payload.text,
+                payload.received_at or datetime.now(), payload.simulate_failures)
+
+    @app.post("/ingest", status_code=201)
+    @limiter.limit("60/minute")
+    def ingest(request: Request, payload: AlertIn, x_api_key: str | None = Header(default=None)):
+        if not config.ingestion_api_key or not x_api_key or not hmac.compare_digest(
+                x_api_key, config.ingestion_api_key):
+            raise HTTPException(401, "Invalid ingestion API key")
+        return process_alert(db, config.ingestion_user_id, payload.source, payload.text,
+            payload.received_at or datetime.now(), payload.simulate_failures)
 
     @app.get("/alerts/{alert_id}")
-    def get_alert(alert_id: int):
-        alert = db.get_alert(alert_id)
+    def get_alert(alert_id: int, user_id: str = Depends(current_user)):
+        alert = db.get_alert(alert_id, None if legacy else user_id)
         if alert is None:
-            raise HTTPException(status_code=404, detail="Alert not found")
+            raise HTTPException(404, "Alert not found")
         return alert
 
     @app.get("/alerts/{alert_id}/attempts")
-    def get_attempts(alert_id: int):
-        return db.attempts_for(alert_id)
+    def get_attempts(alert_id: int, user_id: str = Depends(current_user)):
+        if not legacy and db.get_alert(alert_id, user_id) is None:
+            raise HTTPException(404, "Alert not found")
+        return db.attempts_for(alert_id, None if legacy else user_id)
 
-    @app.put("/users/{user_id}/quiet-hours")
-    def set_quiet_hours(user_id: str, payload: QuietHoursIn):
+    @app.put("/users/me/quiet-hours")
+    def set_quiet_hours(payload: QuietHoursIn, user_id: str = Depends(current_user)):
         return db.set_quiet_hours(user_id, payload.quiet_start, payload.quiet_end)
 
-    @app.post("/users/{user_id}/release")
-    def release(user_id: str, now: datetime | None = None):
+    @app.post("/users/me/release")
+    def release_user_alerts(now: datetime | None = None, user_id: str = Depends(current_user)):
         return release_held(db, user_id, now or datetime.now())
 
+    if legacy:
+        @app.put("/users/{user_id}/quiet-hours")
+        def legacy_quiet(user_id: str, payload: QuietHoursIn):
+            return db.set_quiet_hours(user_id, payload.quiet_start, payload.quiet_end)
+        @app.post("/users/{user_id}/release")
+        def legacy_release(user_id: str, now: datetime | None = None):
+            return release_held(db, user_id, now or datetime.now())
+
     @app.get("/metrics")
-    def metrics():
-        return db.metrics()
-
+    def metrics(user_id: str = Depends(current_user)):
+        return db.metrics(None if legacy else user_id)
     return app
-
 
 app = create_app()
