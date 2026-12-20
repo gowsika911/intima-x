@@ -1,6 +1,7 @@
 import hmac
 from datetime import datetime
 from uuid import uuid4
+
 import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,29 +10,47 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
+
 from .config import Settings, get_settings
 from .db import Database
+from .router import deliver
 from .security import create_access_token, decode_access_token, hash_password, verify_password
 from .service import process_alert, release_held
 
 bearer = HTTPBearer(auto_error=False)
+
+
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
 class AlertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source: str = Field(default="api", min_length=1, max_length=100)
     text: str = Field(min_length=1, max_length=10000)
     received_at: datetime | None = None
     simulate_failures: list[str] = Field(default_factory=list)
+
+
 class LegacyAlertIn(AlertIn):
     user_id: str = Field(min_length=1)
+
+
 class QuietHoursIn(BaseModel):
     quiet_start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     quiet_end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class FeedbackIn(BaseModel):
+    corrected_urgency: str = Field(pattern="^(critical|high|normal|low)$")
+    comment: str | None = Field(default=None, max_length=500)
+
 
 def create_app(db_path: str | None = None, *, settings: Settings | None = None,
                database_url: str | None = None, create_schema: bool = False) -> FastAPI:
@@ -40,13 +59,15 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     db = Database(db_path or database_url or config.database_url,
                   create_schema=create_schema or legacy)
     limiter = Limiter(key_func=get_remote_address)
-    app = FastAPI(title="Intima-X API", version="1.0.0")
+    app = FastAPI(title="Intima-X API", version="1.1.0")
     app.state.db = db
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-    app.add_middleware(CORSMiddleware, allow_origins=config.allowed_origins,
-        allow_credentials=True, allow_methods=["GET", "POST", "PUT", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-API-Key"])
+    app.add_middleware(
+        CORSMiddleware, allow_origins=config.allowed_origins, allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+    )
 
     def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> str:
         if legacy:
@@ -66,6 +87,14 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.get("/health/ready")
+    def readiness():
+        try:
+            db.find_user(config.ingestion_user_id)
+            return {"status": "ready", "database": "reachable"}
+        except Exception:
+            raise HTTPException(503, "Database is unavailable") from None
 
     @app.post("/auth/register", status_code=201)
     @limiter.limit("5/minute")
@@ -98,12 +127,12 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         @app.post("/alerts", status_code=201)
         def legacy_create(payload: LegacyAlertIn):
             return process_alert(db, payload.user_id, payload.source, payload.text,
-                payload.received_at or datetime.now(), payload.simulate_failures)
+                                 payload.received_at or datetime.now(), payload.simulate_failures)
     else:
         @app.post("/alerts", status_code=201)
         def create_alert(payload: AlertIn, user_id: str = Depends(current_user)):
             return process_alert(db, user_id, payload.source, payload.text,
-                payload.received_at or datetime.now(), payload.simulate_failures)
+                                 payload.received_at or datetime.now(), payload.simulate_failures)
 
     @app.post("/ingest", status_code=201)
     @limiter.limit("60/minute")
@@ -111,14 +140,11 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         if not config.ingestion_api_key or not x_api_key or not hmac.compare_digest(
                 x_api_key, config.ingestion_api_key):
             raise HTTPException(401, "Invalid ingestion API key")
-        # Create the service account only when ingestion is first used. Keeping
-        # database access out of module import allows Alembic to initialize an
-        # existing database before the API starts serving requests.
         if db.find_user(config.ingestion_user_id) is None:
             db.create_user(config.ingestion_user_id,
                            config.ingestion_user_id + "@service.invalid", "!")
         return process_alert(db, config.ingestion_user_id, payload.source, payload.text,
-            payload.received_at or datetime.now(), payload.simulate_failures)
+                             payload.received_at or datetime.now(), payload.simulate_failures)
 
     @app.get("/alerts")
     def list_alerts(
@@ -130,10 +156,8 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         return db.list_alerts(user_id, urgency=urgency, status=status, limit=limit)
 
     @app.get("/deliveries")
-    def list_deliveries(
-        limit: int = Query(default=200, ge=1, le=500),
-        user_id: str = Depends(current_user),
-    ):
+    def list_deliveries(limit: int = Query(default=200, ge=1, le=500),
+                        user_id: str = Depends(current_user)):
         return db.list_delivery_attempts(user_id, limit=limit)
 
     @app.get("/alerts/{alert_id}")
@@ -149,6 +173,36 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
             raise HTTPException(404, "Alert not found")
         return db.attempts_for(alert_id, None if legacy else user_id)
 
+    @app.post("/alerts/{alert_id}/acknowledge")
+    def acknowledge(alert_id: int, user_id: str = Depends(current_user)):
+        alert = db.get_alert(alert_id, None if legacy else user_id)
+        if alert is None:
+            raise HTTPException(404, "Alert not found")
+        return db.acknowledge_alert(alert_id, alert["user_id"], datetime.now())
+
+    @app.post("/alerts/{alert_id}/feedback", status_code=201)
+    def feedback(alert_id: int, payload: FeedbackIn, user_id: str = Depends(current_user)):
+        alert = db.get_alert(alert_id, None if legacy else user_id)
+        if alert is None:
+            raise HTTPException(404, "Alert not found")
+        result = db.add_feedback(
+            alert_id, alert["user_id"], alert["urgency"], payload.corrected_urgency,
+            payload.comment, datetime.now(),
+        )
+        return result
+
+    @app.post("/alerts/{alert_id}/retry")
+    def retry_delivery(alert_id: int, user_id: str = Depends(current_user)):
+        alert = db.get_alert(alert_id, None if legacy else user_id)
+        if alert is None:
+            raise HTTPException(404, "Alert not found")
+        if alert["status"] != "failed":
+            raise HTTPException(409, "Only failed alerts can be retried")
+        db.update_alert(alert_id, simulate_failures=[])
+        alert = db.get_alert(alert_id, alert["user_id"])
+        status = deliver(db, alert, datetime.now())
+        return db.get_alert(alert_id, alert["user_id"]) | {"retry_result": status}
+
     @app.put("/users/me/quiet-hours")
     def set_quiet_hours(payload: QuietHoursIn, user_id: str = Depends(current_user)):
         return db.set_quiet_hours(user_id, payload.quiet_start, payload.quiet_end)
@@ -161,6 +215,7 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         @app.put("/users/{user_id}/quiet-hours")
         def legacy_quiet(user_id: str, payload: QuietHoursIn):
             return db.set_quiet_hours(user_id, payload.quiet_start, payload.quiet_end)
+
         @app.post("/users/{user_id}/release")
         def legacy_release(user_id: str, now: datetime | None = None):
             return release_held(db, user_id, now or datetime.now())
@@ -168,6 +223,8 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     @app.get("/metrics")
     def metrics(user_id: str = Depends(current_user)):
         return db.metrics(None if legacy else user_id)
+
     return app
+
 
 app = create_app()

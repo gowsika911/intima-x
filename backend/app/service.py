@@ -12,7 +12,8 @@ from .router import deliver
 def process_alert(db: Database, user_id: str, source: str, text: str, now: datetime,
                   simulate_failures: list[str] | None = None) -> dict:
     user = db.get_user(user_id)
-    classification = classify(text)
+    feedback = db.feedback_examples(user_id, limit=30)
+    classification = classify(text, feedback)
     since = (now - timedelta(minutes=DEDUPE_WINDOW_MINUTES)).isoformat()
     duplicate = find_duplicate(text, db.recent_alerts(user_id, since))
 

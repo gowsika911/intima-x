@@ -39,3 +39,9 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Trained ML artifacts (reproducible from backend/data)
+backend/models/*.joblib
+backend/models/*.json
+backend/models/*.txt
+backend/models/*.png
