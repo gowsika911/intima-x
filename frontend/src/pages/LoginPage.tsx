@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { login, saveAccessToken } from '../lib/api'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -8,10 +9,25 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [hasError, setHasError] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setMessage('Authentication will be connected to the Intima-X API in the next integration step.')
+    setMessage('')
+    setHasError(false)
+    setIsLoading(true)
+
+    try {
+      const result = await login(email.trim(), password)
+      saveAccessToken(result.access_token)
+      setMessage(`Welcome back, ${result.user.email}. Your sign-in was successful.`)
+    } catch (error) {
+      setHasError(true)
+      setMessage(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -32,9 +48,9 @@ export default function LoginPage() {
             <label htmlFor="login-email">Email address</label>
             <input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
             <div className="password-label"><label htmlFor="login-password">Password</label><button className="text-button" type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
-            <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
-            {message && <p className="form-message" role="status">{message}</p>}
-            <button className="button button-primary auth-submit" type="submit">Continue <span aria-hidden="true">→</span></button>
+            <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} />
+            {message && <p className="form-message" role="status" aria-live="polite" data-error={hasError}>{message}</p>}
+            <button className="button button-primary auth-submit" type="submit" disabled={isLoading}>{isLoading ? 'Signing in…' : 'Continue'} {!isLoading && <span aria-hidden="true">→</span>}</button>
           </form>
           <p className="auth-switch">New to Intima-X? <Link to="/signup">Create an account</Link></p>
           <button className="back-home" type="button" onClick={() => navigate('/')}>← Back to home</button>
