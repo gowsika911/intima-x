@@ -18,8 +18,8 @@ from sklearn.pipeline import Pipeline
 import joblib
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET = ROOT / "data" / "urgency_dataset.csv"
-MODEL_DIR = ROOT / "models"
+DATASET = ROOT / "backend" / "data" / "urgency_dataset.csv"
+MODEL_DIR = ROOT / "backend" / "models"
 LABELS = ["critical", "high", "normal", "low"]
 
 
