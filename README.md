@@ -1,117 +1,113 @@
 # Intima-X — Smart Notification & Priority Alert Routing System
 
-Intima-X (PS-071) is a notification orchestration platform designed to reduce notification fatigue. It classifies incoming alerts by urgency, suppresses duplicates, respects quiet hours, and routes delivery through a fallback chain so important alerts are less likely to be missed.
+Intima-X is a notification orchestration platform designed to reduce notification fatigue. It classifies incoming alerts by urgency, suppresses duplicates, respects quiet hours, and routes delivery through a fallback chain so important alerts are less likely to be missed.
 
 ## Product goals
 
 - Classify alerts as critical, high, normal, or low.
-- Support English, Tamil, and Tanglish alert content.
+- Evolve toward English, Tamil, and Tanglish alert understanding.
 - Reduce duplicate and low-value notifications.
 - Hold non-critical alerts during user-configured quiet hours.
 - Route through Push, then SMS, then Email, recording every delivery attempt.
-- Provide account-scoped alert history, metrics, feedback, and delivery preferences as the platform evolves.
+- Provide account-scoped alert history, metrics, delivery logs, and preferences.
 
 ## Current implementation
 
-The repository is being upgraded in phases. The existing FastAPI prototype currently includes:
+### Backend
+- FastAPI with SQLAlchemy 2 and PostgreSQL persistence.
+- Alembic migrations and Docker Compose PostgreSQL/pgvector service.
+- JWT authentication and Argon2 password hashing.
+- Account-scoped alert creation, alert history, delivery history, metrics, and quiet-hours settings.
+- API-key-protected external ingestion endpoint and rate limiting.
+- Rule-based urgency classification, duplicate detection, quiet-hour holding/release, and simulated Push/SMS/Email fallback.
 
-- FastAPI endpoints for alert ingestion, alert retrieval, delivery attempts, quiet-hour configuration/release, health, and aggregate metrics.
-- SQLite persistence using direct `sqlite3` access.
-- Keyword-rule urgency classification.
-- Exact fingerprint and word-frequency cosine near-duplicate detection.
-- Quiet-hour holding and manual release.
-- Simulated Push, SMS, and Email adapters with fallback and attempt logging.
-- A pytest suite containing 17 test functions.
+### Frontend
+- React 19, TypeScript, Vite, and React Router.
+- Responsive landing page with a custom dimensional notification-bell illustration and subtle motion.
+- Login and signup connected to the backend.
+- Protected dashboard workspace with overview metrics, recent alerts, urgency filters, alert composer, delivery log, and quiet-hours/account settings.
 
-The current React/Vite frontend is still a starter template. The original browser-only prototype is retained under `demo/`. The root documentation will be kept aligned with the active implementation as phases are completed.
-
-**Delivery transparency:** all current delivery channels are simulated. No real SMS, email, or push notification is sent by the current prototype.
-
-## Target technology
-
-| Layer | Planned technology |
-|---|---|
-| Frontend | React 18, Vite, TypeScript, React Router, plain CSS design tokens, Recharts |
-| Frontend quality | Vitest, React Testing Library, Playwright |
-| API | Python 3.12, FastAPI, Pydantic v2, httpx |
-| Persistence | PostgreSQL, SQLAlchemy 2.0, Alembic, pgvector |
-| Authentication | JWT access tokens and Argon2/bcrypt password hashing |
-| Scheduling | APScheduler |
-| ML | scikit-learn TF-IDF + Logistic Regression, joblib |
-| Local language model | Ollama with safe rule/ML fallback |
-| Retrieval | Multilingual embeddings and pgvector |
-| Delivery | Simulated adapter, SMTP, Web Push/FCM, Telegram |
-| Operations | Docker Compose, Ruff, mypy, GitHub Actions, k6 |
-
-These are target choices, not claims that every dependency or feature is already implemented.
+**Delivery transparency:** all current delivery channels are simulated. No real SMS, email, or push notification is sent by the current implementation. ML classification, Ollama, RAG, feedback learning, escalation, real provider adapters, and CI are future phases.
 
 ## Repository layout
 
 ```text
 intima-x/
-├── backend/       # FastAPI service, pipeline and pytest suite
-├── frontend/      # React/Vite application (migration to TypeScript planned)
+├── backend/       # FastAPI service, persistence, pipeline and pytest suite
+├── frontend/      # React + TypeScript + Vite application
 ├── demo/          # Preserved browser-only prototype
 ├── docs/          # Architecture, progress and review documentation
-├── docker/        # Container infrastructure documentation and configuration
-├── .env.example   # Safe local configuration template
-└── pyproject.toml # Python test and quality-tool configuration
+├── docker/        # Container infrastructure documentation
+├── docker-compose.yml
+├── .env.example
+└── pyproject.toml
 ```
 
-## Run the current backend prototype
+## Local development
 
-Windows PowerShell:
+### 1. Configure environment
 
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
-```
+Copy `.env.example` to `.env` and replace the development JWT secret and ingestion API key with random local values. Keep `.env` private and never commit it.
 
-Open the API documentation at http://127.0.0.1:8000/docs.
-
-For Command Prompt, activate with:
-
-```bat
-.venv\Scripts\activate.bat
-```
-
-The current backend uses SQLite and creates its database at the configured `DB_PATH` (default: `alerts.db`). Do not commit runtime database files.
-
-## Run backend tests
+### 2. Start PostgreSQL
 
 From the repository root:
 
-```powershell
-py -3.12 -m pip install -r backend/requirements.txt
-py -3.12 -m pytest
+```bash
+docker compose up -d db
 ```
 
-The root `pyproject.toml` configures pytest to discover tests under `backend/tests` and adds `backend` to the Python import path.
+### 3. Install backend dependencies and migrate
 
-## Run the current frontend starter
+Use Python 3.12 or a compatible newer Python version:
 
-```powershell
+```bash
+py -3.13 -m pip install -r backend/requirements.txt
+py -3.13 -m alembic upgrade head
+```
+
+### 4. Start the API
+
+From the repository root:
+
+```bash
+py -3.13 -m uvicorn app.main:app --app-dir backend --reload
+```
+
+The API documentation is available at http://127.0.0.1:8000/docs.
+
+### 5. Start the frontend
+
+In a second terminal:
+
+```bash
 cd frontend
 npm ci
 npm run dev
 ```
 
-The frontend is not yet the completed Intima-X product UI. React 18, TypeScript, routing, product screens, and frontend tests are scheduled for later phases.
+The Vite development server normally runs at http://localhost:5173. The frontend API base URL defaults to `http://localhost:8000`; override it with `VITE_API_BASE_URL` in a local frontend environment file if needed.
 
-## Configuration and secrets
+## Verification
 
-Copy `.env.example` to `.env` for local configuration when needed. Never commit `.env`, credentials, tokens, database files, virtual environments, `node_modules`, or build output. The Phase 0 backend still uses its existing SQLite configuration; PostgreSQL and authentication configuration become active during Phase 1.
+From the repository root:
+
+```bash
+py -3.13 -m pytest -v
+```
+
+From `frontend/`:
+
+```bash
+npm run lint
+npm run build
+```
+
+A successful build or test result should only be recorded after it has been run locally or in CI and observed.
 
 ## Development roadmap
 
-See [docs/PROGRESS.md](docs/PROGRESS.md) for verified implementation status and the phase-by-phase roadmap. Work is delivered one phase at a time, with tests and Git verification recorded before moving to the next phase.
-
-## Evaluation results
-
-The project context includes an earlier 38-alert evaluation reporting 42.1% noise reduction, 92.9% delivery success versus 73.7% for a Push-only baseline, and eight fallbacks. These are historical reported results, not metrics freshly reproduced by this repository audit. A reproducible evaluation script and documented methodology are planned for the evaluation work.
+See [docs/PROGRESS.md](docs/PROGRESS.md) for the phase-by-phase implementation and verification status. Work is delivered in reviewable phases; future ML, LLM/RAG, delivery integrations, hardening, and final QA are not claimed as complete.
 
 ## License
 

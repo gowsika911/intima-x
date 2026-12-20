@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { register, saveAccessToken } from '../lib/api'
 
 export default function SignupPage() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -21,6 +22,7 @@ export default function SignupPage() {
       const result = await register(email.trim(), password)
       saveAccessToken(result.access_token)
       setMessage('Your Intima-X account was created successfully. You are now signed in.')
+      navigate('/app', { replace: true })
     } catch (error) {
       setHasError(true)
       setMessage(error instanceof Error ? error.message : 'Unable to create your account. Please try again.')
