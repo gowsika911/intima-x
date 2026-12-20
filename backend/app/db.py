@@ -177,3 +177,25 @@ class Database:
                 q = q.where(Alert.status == status)
             rows = s.scalars(q.order_by(Alert.received_at.desc(), Alert.id.desc()).limit(limit)).all()
             return [_alert_dict(row) for row in rows]
+
+
+    def list_delivery_attempts(self, user_id: str, limit: int = 200) -> list[dict]:
+        """Return delivery attempts joined to alerts owned by the authenticated account."""
+        with self._session() as s:
+            rows = s.execute(
+                select(DeliveryAttempt, Alert)
+                .join(Alert, DeliveryAttempt.alert_id == Alert.id)
+                .where(Alert.user_id == user_id)
+                .order_by(DeliveryAttempt.attempted_at.desc(), DeliveryAttempt.id.desc())
+                .limit(limit)
+            ).all()
+            return [
+                {
+                    "channel": attempt.channel,
+                    "status": attempt.status,
+                    "error": attempt.error,
+                    "attempted_at": attempt.attempted_at.isoformat(),
+                    "alert": _alert_dict(alert),
+                }
+                for attempt, alert in rows
+            ]
