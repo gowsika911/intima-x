@@ -1,105 +1,118 @@
-# INTIMA-X
+# Intima-X — Smart Notification & Priority Alert Routing System
 
-**Smart Intimation Manager**
+Intima-X (PS-071) is a notification orchestration platform designed to reduce notification fatigue. It classifies incoming alerts by urgency, suppresses duplicates, respects quiet hours, and routes delivery through a fallback chain so important alerts are less likely to be missed.
 
-INTIMA-X is a lightweight, browser-based notification management prototype. It helps users organise important intimations into priority groups, configure how long each item remains visible, and view notifications through a simple dashboard.
+## Product goals
 
-## Features
+- Classify alerts as critical, high, normal, or low.
+- Support English, Tamil, and Tanglish alert content.
+- Reduce duplicate and low-value notifications.
+- Hold non-critical alerts during user-configured quiet hours.
+- Route through Push, then SMS, then Email, recording every delivery attempt.
+- Provide account-scoped alert history, metrics, feedback, and delivery preferences as the platform evolves.
 
-### Priority-based organisation
-- **High priority:** Critical notifications.
-- **Medium priority:** Standard notifications.
-- **Low priority:** Informational notifications.
-- Dashboard counters show the number of active intimations in each priority group.
+## Current implementation
 
-### Create and manage intimations
-- Add an application or system source, sender, and description.
-- Assign a priority tier.
-- Configure an optional recurring-alert interval in hours.
-- Set an active visibility duration in days, months, or years.
-- View notifications in their respective priority pools.
-- Delete individual notifications or clear all locally stored data.
+The repository is being upgraded in phases. The existing FastAPI prototype currently includes:
 
-### Alert behaviour
-- High- and medium-priority items support configured recurring alert counts.
-- Low-priority items do not use recurring sound alerts.
-- An alert sound is included; browser autoplay restrictions may require user interaction.
+- FastAPI endpoints for alert ingestion, alert retrieval, delivery attempts, quiet-hour configuration/release, health, and aggregate metrics.
+- SQLite persistence using direct `sqlite3` access.
+- Keyword-rule urgency classification.
+- Exact fingerprint and word-frequency cosine near-duplicate detection.
+- Quiet-hour holding and manual release.
+- Simulated Push, SMS, and Email adapters with fallback and attempt logging.
+- A pytest suite containing 17 test functions.
 
-## Technology Stack
+The current React/Vite frontend is still a starter template. The original browser-only prototype is retained under `demo/`. The root documentation will be kept aligned with the active implementation as phases are completed.
 
-| Technology | Purpose |
+**Delivery transparency:** all current delivery channels are simulated. No real SMS, email, or push notification is sent by the current prototype.
+
+## Target technology
+
+| Layer | Planned technology |
 |---|---|
-| HTML5 | Page structure and forms |
-| CSS3 | Layout, styling, transitions, and animations |
-| JavaScript | Notification logic, validation, priority filtering, and alerts |
-| Browser Local Storage | Client-side persistence of notification data |
+| Frontend | React 18, Vite, TypeScript, React Router, plain CSS design tokens, Recharts |
+| Frontend quality | Vitest, React Testing Library, Playwright |
+| API | Python 3.12, FastAPI, Pydantic v2, httpx |
+| Persistence | PostgreSQL, SQLAlchemy 2.0, Alembic, pgvector |
+| Authentication | JWT access tokens and Argon2/bcrypt password hashing |
+| Scheduling | APScheduler |
+| ML | scikit-learn TF-IDF + Logistic Regression, joblib |
+| Local language model | Ollama with safe rule/ML fallback |
+| Retrieval | Multilingual embeddings and pgvector |
+| Delivery | Simulated adapter, SMTP, Web Push/FCM, Telegram |
+| Operations | Docker Compose, Ruff, mypy, GitHub Actions, k6 |
 
-## Project Structure
+These are target choices, not claims that every dependency or feature is already implemented.
 
-~~~text
+## Repository layout
+
+```text
 intima-x/
-├── index.html     # Main dashboard and priority counters
-├── add.html       # Form to create a new intimation
-├── high.html      # High-priority notification pool
-├── medium.html    # Medium-priority notification pool
-├── low.html       # Low-priority notification pool
-├── script.js      # Data handling, validation, and notification logic
-├── style.css      # Shared styles and responsive visual effects
-└── README.md      # Project documentation
-~~~
+├── backend/       # FastAPI service, pipeline and pytest suite
+├── frontend/      # React/Vite application (migration to TypeScript planned)
+├── demo/          # Preserved browser-only prototype
+├── docs/          # Architecture, progress and review documentation
+├── docker/        # Container infrastructure documentation and configuration
+├── .env.example   # Safe local configuration template
+└── pyproject.toml # Python test and quality-tool configuration
+```
 
-## Getting Started
+## Run the current backend prototype
 
-### Requirements
-- A modern web browser
-- No backend, database server, package installation, or build step is required for the current prototype.
+Windows PowerShell:
 
-### Run locally
-1. Clone or download this repository:
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
 
-~~~bash
-git clone https://github.com/gowsika911/intima-x.git
-~~~
+Open the API documentation at http://127.0.0.1:8000/docs.
 
-2. Open the project folder.
-3. Open `index.html` in a modern browser.
-4. Select the add button to create an intimation.
-5. Choose a priority tier and configure its visibility duration.
-6. Return to the dashboard and open a priority pool to view its items.
+For Command Prompt, activate with:
 
-## How It Works
+```bat
+.venv\Scripts\activate.bat
+```
 
-1. The dashboard reads saved notification data and displays active counts for each priority.
-2. The add form validates the required application name, priority, and visibility duration.
-3. JavaScript calculates an expiry timestamp and stores each intimation in browser Local Storage.
-4. Priority pages filter the stored items and display notifications that have not expired.
-5. Users can remove an individual item or clear all saved intimations from the dashboard.
+The current backend uses SQLite and creates its database at the configured `DB_PATH` (default: `alerts.db`). Do not commit runtime database files.
 
-## Data and Browser Storage
+## Run backend tests
 
-INTIMA-X currently stores data in the browser's Local Storage under the key `intimations`.
+From the repository root:
 
-- Data is local to the browser profile and origin where the application is opened.
-- Clearing browser site data can remove saved intimations.
-- The current version does not synchronise data across devices or users.
-- This prototype does not include a server-side database or user authentication.
+```powershell
+py -3.12 -m pip install -r backend/requirements.txt
+py -3.12 -m pytest
+```
 
-## Current Limitations
+The root `pyproject.toml` configures pytest to discover tests under `backend/tests` and adds `backend` to the Python import path.
 
-- The incident-time field is collected but is not currently used to schedule alerts.
-- Alert and viewed-state behaviour is implemented in client-side JavaScript and may need refinement for reliable recurring notifications.
-- Browser audio playback can be restricted until the user interacts with the page.
-- The application is a prototype and should not be relied on as a mission-critical notification service.
+## Run the current frontend starter
 
-## Future Improvements
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
 
-- Correct and test dashboard counter and alert initialisation flows.
-- Improve recurring-alert scheduling and notification viewed-state handling.
-- Safely render user-provided notification content.
-- Use the incident-time field in alert scheduling.
-- Add automated tests and accessibility improvements.
-- Consider a backend and database if cross-device persistence or multi-user access is required.
+The frontend is not yet the completed Intima-X product UI. React 18, TypeScript, routing, product screens, and frontend tests are scheduled for later phases.
 
----
+## Configuration and secrets
 
-Developed by **Gowsika E.**
+Copy `.env.example` to `.env` for local configuration when needed. Never commit `.env`, credentials, tokens, database files, virtual environments, `node_modules`, or build output. The Phase 0 backend still uses its existing SQLite configuration; PostgreSQL and authentication configuration become active during Phase 1.
+
+## Development roadmap
+
+See [docs/PROGRESS.md](docs/PROGRESS.md) for verified implementation status and the phase-by-phase roadmap. Work is delivered one phase at a time, with tests and Git verification recorded before moving to the next phase.
+
+## Evaluation results
+
+The project context includes an earlier 38-alert evaluation reporting 42.1% noise reduction, 92.9% delivery success versus 73.7% for a Push-only baseline, and eight fallbacks. These are historical reported results, not metrics freshly reproduced by this repository audit. A reproducible evaluation script and documented methodology are planned for the evaluation work.
+
+## License
+
+No license has been declared for this repository. All rights remain with the repository owner unless a license is added.
