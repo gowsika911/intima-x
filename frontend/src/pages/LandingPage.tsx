@@ -27,8 +27,27 @@ function AlertPreview() {
       <div className="preview-orbit orbit-two" />
       <div className="preview-glow" />
       <div className="preview-bell">
-        <BellMark />
-        <span className="bell-ping" />
+        <div className="bell-3d-shell" aria-hidden="true">
+          <svg className="bell-3d-art" viewBox="0 0 240 260" role="img" aria-label="Three dimensional blue notification bell">
+            <defs>
+              <linearGradient id="bellBody" x1="35" y1="32" x2="194" y2="213" gradientUnits="userSpaceOnUse"><stop stopColor="#F0FCFF"/><stop offset=".22" stopColor="#9BE4FF"/><stop offset=".56" stopColor="#2AADEB"/><stop offset="1" stopColor="#075A9B"/></linearGradient>
+              <linearGradient id="bellSide" x1="175" y1="74" x2="224" y2="198" gradientUnits="userSpaceOnUse"><stop stopColor="#8BE0FF"/><stop offset="1" stopColor="#07518D"/></linearGradient>
+              <linearGradient id="bellBase" x1="77" y1="206" x2="171" y2="241" gradientUnits="userSpaceOnUse"><stop stopColor="#B8F0FF"/><stop offset=".5" stopColor="#168DD2"/><stop offset="1" stopColor="#064A82"/></linearGradient>
+              <radialGradient id="bellShine" cx="0" cy="0" r="1" gradientTransform="matrix(63 78 -56 45 78 55)" gradientUnits="userSpaceOnUse"><stop stopColor="white" stopOpacity=".94"/><stop offset="1" stopColor="white" stopOpacity="0"/></radialGradient>
+              <filter id="bellShadow" x="8" y="12" width="235" height="250" colorInterpolationFilters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="10"/></filter>
+            </defs>
+            <ellipse cx="123" cy="226" rx="77" ry="16" fill="#075A9B" opacity=".22" filter="url(#bellShadow)"/>
+            <path d="M120 18c-12 0-21 9-21 21v9c-35 10-58 43-58 83v28c0 17-8 32-23 45-7 6-2 18 8 18h188c10 0 15-12 8-18-15-13-23-28-23-45v-28c0-40-23-73-58-83v-9c0-12-9-21-21-21Z" fill="url(#bellBody)" stroke="#E5FAFF" strokeWidth="3"/>
+            <path d="M120 18c-12 0-21 9-21 21v9c-35 10-58 43-58 83v28c0 17-8 32-23 45-7 6-2 18 8 18h188c10 0 15-12 8-18-15-13-23-28-23-45v-28c0-40-23-73-58-83v-9c0-12-9-21-21-21Z" fill="url(#bellShine)"/>
+            <path d="M120 18c-12 0-21 9-21 21v9c-35 10-58 43-58 83v28c0 17-8 32-23 45-7 6-2 18 8 18h188c10 0 15-12 8-18-15-13-23-28-23-45v-28c0-40-23-73-58-83v-9c0-12-9-21-21-21Z" fill="none" stroke="white" strokeOpacity=".62" strokeWidth="3"/>
+            <path d="M176 67c18 19 27 42 27 68v28c0 17 8 32 23 45 7 6 2 18-8 18h-24c10 0 15-12 8-18-15-13-23-28-23-45v-28c0-27-9-50-27-68-7-7-16-12-26-16 19 1 37 6 50 16Z" fill="url(#bellSide)" opacity=".62"/>
+            <path d="M81 225c4 13 19 22 39 22s35-9 39-22H81Z" fill="url(#bellBase)" stroke="#D9F7FF" strokeWidth="2"/>
+            <path d="M101 225c2 8 9 13 19 13s17-5 19-13" stroke="white" strokeOpacity=".75" strokeWidth="2" strokeLinecap="round"/>
+            <path d="M67 91c-9 18-12 38-10 58" stroke="white" strokeOpacity=".72" strokeWidth="6" strokeLinecap="round"/>
+            <circle cx="120" cy="39" r="5" fill="white" fillOpacity=".9"/>
+          </svg>
+          <span className="bell-3d-ping"><i /></span>
+        </div>
       </div>
       <div className="alert-card alert-critical">
         <span className="alert-dot dot-critical" />
