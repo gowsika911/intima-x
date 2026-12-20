@@ -175,31 +175,33 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
 
     @app.post("/alerts/{alert_id}/acknowledge")
     def acknowledge(alert_id: int, user_id: str = Depends(current_user)):
-        result = db.acknowledge_alert(alert_id, user_id, datetime.now())
-        if result is None:
+        alert = db.get_alert(alert_id, None if legacy else user_id)
+        if alert is None:
             raise HTTPException(404, "Alert not found")
-        return result
+        return db.acknowledge_alert(alert_id, alert["user_id"], datetime.now())
 
     @app.post("/alerts/{alert_id}/feedback", status_code=201)
     def feedback(alert_id: int, payload: FeedbackIn, user_id: str = Depends(current_user)):
-        alert = db.get_alert(alert_id, user_id)
+        alert = db.get_alert(alert_id, None if legacy else user_id)
         if alert is None:
             raise HTTPException(404, "Alert not found")
         result = db.add_feedback(
-            alert_id, user_id, alert["urgency"], payload.corrected_urgency,
+            alert_id, alert["user_id"], alert["urgency"], payload.corrected_urgency,
             payload.comment, datetime.now(),
         )
         return result
 
     @app.post("/alerts/{alert_id}/retry")
     def retry_delivery(alert_id: int, user_id: str = Depends(current_user)):
-        alert = db.get_alert(alert_id, user_id)
+        alert = db.get_alert(alert_id, None if legacy else user_id)
         if alert is None:
             raise HTTPException(404, "Alert not found")
         if alert["status"] != "failed":
             raise HTTPException(409, "Only failed alerts can be retried")
+        db.update_alert(alert_id, simulate_failures="")
+        alert = db.get_alert(alert_id, alert["user_id"])
         status = deliver(db, alert, datetime.now())
-        return db.get_alert(alert_id, user_id) | {"retry_result": status}
+        return db.get_alert(alert_id, alert["user_id"]) | {"retry_result": status}
 
     @app.put("/users/me/quiet-hours")
     def set_quiet_hours(payload: QuietHoursIn, user_id: str = Depends(current_user)):
