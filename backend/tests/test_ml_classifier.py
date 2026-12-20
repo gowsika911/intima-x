@@ -29,3 +29,42 @@ def test_missing_model_falls_back_safely(monkeypatch):
         assert result.needs_ml is True
     finally:
         classifier._load_model.cache_clear()
+
+def test_rule_match_uses_word_boundaries(monkeypatch):
+    monkeypatch.setattr(classifier, "_load_model", lambda: None)
+    monkeypatch.setattr(classifier, "_ollama_classify", lambda text, examples=None: None)
+    result = classifier.classify("The wireframe is ready")
+    assert result.urgency == "normal"
+    assert result.needs_ml is True
+
+
+def test_ollama_is_used_after_rules_and_ml(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setattr(classifier, "_load_model", lambda: None)
+    monkeypatch.setattr(classifier, "get_settings", lambda: Settings(
+        jwt_secret_key="test-secret-key-with-more-than-24-chars",
+        ollama_model="test-model",
+    ))
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"response": '{"urgency":"high"}'}
+
+    monkeypatch.setattr(classifier.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    result = classifier.classify("A message with no keyword rule")
+    assert result.urgency == "high"
+    assert result.matched_rule == "ollama"
+    assert result.needs_ml is False
+
+
+def test_feedback_retrieval_ranks_matching_examples():
+    matches = classifier._relevant_feedback("payment deadline tomorrow", [
+        {"text": "payment deadline tomorrow", "corrected_urgency": "high"},
+        {"text": "weekly lunch menu", "corrected_urgency": "low"},
+    ])
+    assert len(matches) == 1
+    assert matches[0]["corrected_urgency"] == "high"
