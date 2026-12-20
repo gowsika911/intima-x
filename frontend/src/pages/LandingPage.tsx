@@ -12,6 +12,8 @@ function BellMark({ small = false }: { small?: boolean }) {
   )
 }
 
+const CURRENT_YEAR = new Date().getFullYear()
+
 const features = [
   { number: '01', title: 'Know what matters', description: 'Every incoming alert is classified by urgency, so critical updates get attention first.', tag: 'Smart priority' },
   { number: '02', title: 'Less noise, more signal', description: 'Duplicate alerts are detected and quiet hours hold non-urgent notifications until later.', tag: 'Noise reduction' },
@@ -118,7 +120,7 @@ export default function LandingPage() {
       <footer className="site-footer">
         <Link className="brand footer-brand" to="/"><BellMark small /><span>intima<span className="brand-accent">-x</span></span></Link>
         <span>Intelligent notification and priority alert routing.</span>
-        <span>© {new Date().getFullYear()} Intima-X</span>
+        <span>© {CURRENT_YEAR} Intima-X</span>
       </footer>
     </main>
   )
