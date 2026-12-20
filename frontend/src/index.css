@@ -198,3 +198,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+.auth-card .form-message[data-error='true'] { color: #a33a48; background: #fff0f1; }
+.auth-submit:disabled { opacity: .7; cursor: wait; transform: none; }
