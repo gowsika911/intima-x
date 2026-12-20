@@ -473,3 +473,46 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .preview-bell,.bell-3d-art,.alert-card,.preview-orbit,.preview-wrap,.hero-copy,.feature-card,.aside-bell { animation: none !important; }
   .sidebar-link,.metric-card,.primary-action { transition: none !important; }
 }
+
+
+/* Alert review actions */
+.alert-actions {
+  display: flex;
+  min-width: 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.alert-actions button:disabled,
+.alert-actions select:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+.alert-actions .text-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.feedback-select-label {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.feedback-select {
+  width: 100%;
+  max-width: 132px;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  color: var(--text);
+  background: rgba(255,255,255,.82);
+  font: inherit;
+  font-size: 12px;
+}
+.feedback-select:focus-visible,
+.alert-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
