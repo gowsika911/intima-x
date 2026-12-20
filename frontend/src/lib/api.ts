@@ -34,6 +34,7 @@ export type DeliveryAttempt = {
   status: 'failed' | 'delivered'
   error: string | null
   attempted_at: string
+  alert: AlertRecord
 }
 
 export type DashboardMetrics = {
@@ -77,14 +78,10 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!token) throw new Error('Your session has expired. Please log in again.')
   let response: Response
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...init.headers,
-      },
-    })
+    const headers = new Headers(init.headers)
+    headers.set('Content-Type', 'application/json')
+    headers.set('Authorization', `Bearer ${token}`)
+    response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
   } catch {
     throw new Error('Cannot connect to the Intima-X API. Check that the backend is running.')
   }
@@ -128,8 +125,12 @@ export function getAlerts(filters: { urgency?: string; status?: string; limit?: 
   return apiRequest<AlertRecord[]>(`/alerts${query ? `?${query}` : ''}`)
 }
 
-export function getDeliveryAttempts(alertId: number): Promise<DeliveryAttempt[]> {
-  return apiRequest<DeliveryAttempt[]>(`/alerts/${alertId}/attempts`)
+export function getDeliveryAttempts(alertId: number): Promise<Omit<DeliveryAttempt, 'alert'>[]> {
+  return apiRequest<Omit<DeliveryAttempt, 'alert'>[]>(`/alerts/${alertId}/attempts`)
+}
+
+export function getDeliveries(limit = 200): Promise<DeliveryAttempt[]> {
+  return apiRequest<DeliveryAttempt[]>(`/deliveries?limit=${limit}`)
 }
 
 export function createAlert(payload: { source: string; text: string }): Promise<AlertRecord> {
