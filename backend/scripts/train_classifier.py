@@ -85,11 +85,11 @@ def main() -> None:
     print(f"Dataset rows: {len(texts)}")
     print(f"Train rows:   {len(x_train)}")
     print(f"Test rows:    {len(x_test)}")
-    print("\\nClassification report:")
+    print("\nClassification report:")
     print(classification_report(y_test, predictions, labels=LABELS, zero_division=0))
     print("Confusion matrix (rows=actual, columns=predicted):")
     print(matrix)
-    print(f"\\nSaved model and evaluation artifacts to: {MODEL_DIR}")
+    print(f"\nSaved model and evaluation artifacts to: {MODEL_DIR}")
 
 
 if __name__ == "__main__":
