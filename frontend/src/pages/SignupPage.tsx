@@ -1,16 +1,32 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { register, saveAccessToken } from '../lib/api'
 
 export default function SignupPage() {
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [hasError, setHasError] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setMessage('Your sign-up form is ready. Backend account creation will be connected in the API integration step.')
+    setMessage('')
+    setHasError(false)
+    setIsLoading(true)
+
+    try {
+      const result = await register(email.trim(), password)
+      saveAccessToken(result.access_token)
+      setMessage('Your Intima-X account was created successfully. You are now signed in.')
+    } catch (error) {
+      setHasError(true)
+      setMessage(error instanceof Error ? error.message : 'Unable to create your account. Please try again.')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -28,14 +44,12 @@ export default function SignupPage() {
         <section className="auth-card">
           <div className="auth-card-heading"><span className="auth-kicker">GET STARTED</span><h2>Create account</h2><p>Set up your personal workspace.</p></div>
           <form onSubmit={handleSubmit}>
-            <label htmlFor="signup-name">Full name</label>
-            <input id="signup-name" type="text" autoComplete="name" placeholder="Your name" value={name} onChange={(event) => setName(event.target.value)} required />
             <label htmlFor="signup-email">Email address</label>
             <input id="signup-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            <label htmlFor="signup-password">Password</label>
-            <input id="signup-password" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
-            {message && <p className="form-message" role="status">{message}</p>}
-            <button className="button button-primary auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+            <div className="password-label"><label htmlFor="signup-password">Password</label><button className="text-button" type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
+            <input id="signup-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 10 characters" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} />
+            {message && <p className="form-message" role="status" aria-live="polite" data-error={hasError}>{message}</p>}
+            <button className="button button-primary auth-submit" type="submit" disabled={isLoading}>{isLoading ? 'Creating account…' : 'Create account'} {!isLoading && <span aria-hidden="true">→</span>}</button>
           </form>
           <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="auth-terms">By continuing, you agree to use Intima-X responsibly and keep your account credentials secure.</p>
