@@ -1,4 +1,5 @@
-import { useState } from 'react'\nimport type { FormEvent } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { createAlert, type AlertRecord } from '../lib/api'
 
