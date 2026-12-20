@@ -21,7 +21,8 @@ export default function LoginPage() {
     try {
       const result = await login(email.trim(), password)
       saveAccessToken(result.access_token)
-      setMessage(`Welcome back, ${result.user.email}. Your sign-in was successful.`)\n      navigate('/app', { replace: true })
+      setMessage(`Welcome back, ${result.user.email}. Your sign-in was successful.`)
+      navigate('/app', { replace: true })
     } catch (error) {
       setHasError(true)
       setMessage(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
