@@ -33,7 +33,7 @@ def test_missing_model_falls_back_safely(monkeypatch):
 def test_rule_match_uses_word_boundaries(monkeypatch):
     monkeypatch.setattr(classifier, "_load_model", lambda: None)
     monkeypatch.setattr(classifier, "_ollama_classify", lambda text, examples=None: None)
-    result = classifier.classify("The wireframe is ready")
+    result = classifier.classify("The campfire is ready")
     assert result.urgency == "normal"
     assert result.needs_ml is True
 
