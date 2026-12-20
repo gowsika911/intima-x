@@ -39,9 +39,6 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     legacy = db_path is not None
     db = Database(db_path or database_url or config.database_url,
                   create_schema=create_schema or legacy)
-    if not legacy and db.find_user(config.ingestion_user_id) is None:
-        db.create_user(config.ingestion_user_id,
-                       config.ingestion_user_id + "@service.invalid", "!")
     limiter = Limiter(key_func=get_remote_address)
     app = FastAPI(title="Intima-X API", version="1.0.0")
     app.state.db = db
@@ -114,6 +111,12 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         if not config.ingestion_api_key or not x_api_key or not hmac.compare_digest(
                 x_api_key, config.ingestion_api_key):
             raise HTTPException(401, "Invalid ingestion API key")
+        # Create the service account only when ingestion is first used. Keeping
+        # database access out of module import allows Alembic to initialize an
+        # existing database before the API starts serving requests.
+        if db.find_user(config.ingestion_user_id) is None:
+            db.create_user(config.ingestion_user_id,
+                           config.ingestion_user_id + "@service.invalid", "!")
         return process_alert(db, config.ingestion_user_id, payload.source, payload.text,
             payload.received_at or datetime.now(), payload.simulate_failures)
 
