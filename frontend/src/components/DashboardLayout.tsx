@@ -52,7 +52,7 @@ export default function DashboardLayout() {
           {navItems.map((item) => <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setMenuOpen(false)} className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}><span className="sidebar-icon">{item.icon}</span><span>{item.label}</span>{item.to === '/app/alerts' && <span className="nav-link-arrow">›</span>}</NavLink>)}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-help"><span className="help-spark">✦</span><strong>Stay in control</strong><p>Your alerts, organized around what matters.</p><span className="help-status"><i /> All systems operational</span></div>
+          <div className="sidebar-help"><span className="help-spark">✦</span><strong>Stay in control</strong><p>Your alerts, organized around what matters.</p><span className="help-status"><i /> Workspace overview</span></div>
           <button className="sidebar-home" onClick={() => navigate('/')}>← <span>Back to website</span></button>
         </div>
       </aside>
@@ -62,10 +62,10 @@ export default function DashboardLayout() {
         <header className="app-topbar">
           <button className="mobile-menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">☰</button>
           <div className="topbar-breadcrumb"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div>
-          <div className="topbar-actions"><span className="system-live"><i /> System live</span><div className="topbar-divider" /><div className="profile-menu"><span className="profile-avatar">{initials}</span><span className="profile-copy"><strong>{profile?.email.split('@')[0] || 'Loading...'}</strong><small>Workspace owner</small></span><button className="logout-button" onClick={logout}>Log out</button></div></div>
+          <div className="topbar-actions"><span className={profile ? "system-live" : "system-live checking"}><i /> {profile ? "Account verified" : "Checking session"}</span><div className="topbar-divider" /><div className="profile-menu"><span className="profile-avatar">{initials}</span><span className="profile-copy"><strong>{profile?.email.split('@')[0] || 'Loading...'}</strong><small>Workspace owner</small></span><button className="logout-button" onClick={logout}>Log out</button></div></div>
         </header>
         <main className="app-content"><Outlet /></main>
-        <footer className="app-footer"><span>© 2026 Intima-X</span><span>Intelligent notification management</span><span className="footer-live"><i /> API connected when available</span></footer>
+        <footer className="app-footer"><span>© 2026 Intima-X</span><span>Intelligent notification management</span><span className="footer-live"><i /> Private workspace session</span></footer>
       </div>
     </div>
   )
