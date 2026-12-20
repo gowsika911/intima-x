@@ -18,10 +18,10 @@ Last updated: 2026-12-20
 | 1 - Backend foundation | Complete and merged to main | User-reported 21 tests, PostgreSQL migration and health check passed |
 | 2 - React foundation | Complete and merged to main | User-reported frontend build and lint passed |
 | 3 - Dashboard | Complete and merged to main | User-reported 23 backend tests, frontend build/lint and UI review |
-| 4 - ML classifier | Implemented on this branch | Local model training, metrics review and full regression suite pending |
+| 4 - ML classifier | Implemented on this branch | GitHub Actions backend tests passed at branch head; local model training and metric review remain pending |
 | 5 - Ollama + feedback retrieval | Implemented as optional fallback and lexical retrieval | Ollama integration test with local model pending; vector RAG explicitly not implemented |
 | 6 - Acknowledgement + retry | Implemented as account-scoped API/UI actions | API/UI end-to-end verification pending; real channel adapters and scheduled escalation/digest not implemented |
-| 7 - Docker + CI | Compose and CI workflow added | Docker build/compose and GitHub Actions results pending |
+| 7 - Docker + CI | Compose and CI workflow added | GitHub Actions backend tests and frontend lint/build passed at branch head; Docker build/compose verification remains pending |
 | 8 - Final docs/QA | Documentation and manual QA checklist added | Screenshot-based responsive/accessibility review pending |
 
 ## Local verification commands (Windows)
