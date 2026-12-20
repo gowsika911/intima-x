@@ -7,11 +7,16 @@ Last updated: 2026-12-20
 - Backend: FastAPI with SQLAlchemy persistence, PostgreSQL/pgvector Docker setup,
   Alembic migrations, JWT authentication, password hashing, account-owned alert
   and metrics routes, ingestion API-key validation, and rate limiting.
-- Existing alert pipeline: rule-based urgency classification, duplicate
-  detection, quiet-hours holding/release, simulated Push/SMS/Email fallback,
-  delivery attempts, and aggregate metrics.
-- Frontend: React 19, TypeScript, Vite, React Router, landing page, login and
-  signup screens, and FastAPI authentication integration.
+- Alert pipeline: rule-based urgency classification, duplicate detection,
+  quiet-hours holding/release, simulated Push/SMS/Email fallback, delivery
+  attempts, and aggregate metrics.
+- Frontend: React 19, TypeScript, Vite, React Router, animated glassmorphism
+  landing page with a custom dimensional notification bell, login/signup, and
+  authenticated dashboard workspace.
+- Dashboard workspace: overview metrics, recent alerts, urgency breakdown,
+  send-alert composer, urgency-filtered alert history, delivery log, and
+  quiet-hours/account settings.
+- Dashboard APIs: account-scoped alert listing and delivery-history endpoints.
 - Legacy browser prototype remains in `demo/`.
 - ML classification, Ollama, RAG, feedback learning, escalation, real delivery
   adapters, full-stack deployment, and CI remain future work.
@@ -22,8 +27,8 @@ Last updated: 2026-12-20
 |---|---|---|
 | 0 - Repository foundation | Complete | Repository documentation, environment example, ignore rules, and tooling foundation merged to `main`. |
 | 1 - Backend foundation | Complete | SQLAlchemy/PostgreSQL, Alembic, JWT authentication, account isolation, ingestion API-key validation, and rate limiting merged to `main`. User-reported verification: 21 backend tests passed; migration reached Alembic head; health endpoint returned HTTP 200; registration persisted a user in PostgreSQL. |
-| 2 - React application foundation | In review | React + TypeScript + Vite setup, routing, landing/login/signup screens, and login/register API integration implemented on `phase-2-react-frontend`. User-reported verification: production build passed, lint passed with 0 warnings and 0 errors after the render-purity fix, and signup/login both displayed success. Final build rerun and pull-request review remain. |
-| 3 - Dashboard | Not started | Dashboard, alert list, delivery log and settings pending. |
+| 2 - React application foundation | Complete | React + TypeScript + Vite, public routes, landing/login/signup, and auth integration merged to `main`. User-reported production build and lint passed; signup/login verified. Screenshot-based visual QA remains deferred. |
+| 3 - Premium dashboard experience | In review | Protected workspace, overview metrics, alert composer, alert history filters, delivery log, quiet-hours settings, account-scoped list APIs, and animated 3D-style bell landing hero implemented on `phase-3-premium-dashboard`. Build, lint, backend tests and visual/mobile QA are pending user-side verification before merge. |
 | 4 - ML classifier | Not started | Labelled multilingual dataset and model evaluation pending. |
 | 5 - LLM and RAG | Not started | Ollama, embeddings, retrieval and feedback pending. |
 | 6 - Delivery and escalation | Not started | Acknowledgements, digest, retries and real adapters pending. |
