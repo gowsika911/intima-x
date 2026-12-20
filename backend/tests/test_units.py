@@ -19,8 +19,12 @@ def test_high_and_low_rules():
     assert classify("Weekend sale: 50% discount").urgency == "low"
 
 
-def test_unmatched_alert_needs_ml():
+def test_unmatched_alert_needs_ml(monkeypatch):
+    from app import classifier
+    monkeypatch.setattr(classifier, "MODEL_PATH", classifier.Path("missing-model.joblib"))
+    classifier._load_model.cache_clear()
     result = classify("Library will open at 9 tomorrow")
+    classifier._load_model.cache_clear()
     assert result.urgency == "normal" and result.needs_ml is True
 
 
