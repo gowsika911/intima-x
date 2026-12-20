@@ -49,3 +49,18 @@ def test_alert_history_is_authenticated_filtered_and_account_scoped(tmp_path):
  critical=c.get('/alerts',headers=h1,params={'urgency':'critical'})
  assert len(critical.json())==1 and critical.json()[0]['id']==first['id']
  assert c.get('/alerts',headers=h2).json()[0]['user_id']==two['user']['user_id']
+
+
+def test_delivery_history_is_account_scoped(tmp_path):
+ c=make_client(tmp_path)
+ one=c.post('/auth/register',json={'email':'delivery-one@example.com','password':'StrongPass123!'}).json()
+ two=c.post('/auth/register',json={'email':'delivery-two@example.com','password':'StrongPass123!'}).json()
+ h1={'Authorization':f"Bearer {one['access_token']}"}
+ h2={'Authorization':f"Bearer {two['access_token']}"}
+ a=c.post('/alerts',headers=h1,json={'text':'Service outage in production'}).json()
+ c.post('/alerts',headers=h2,json={'text':'Service outage in production'})
+ history=c.get('/deliveries',headers=h1)
+ assert history.status_code==200
+ assert len(history.json())==1
+ assert history.json()[0]['alert']['id']==a['id']
+ assert c.get('/deliveries').status_code==401
