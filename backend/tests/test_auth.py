@@ -30,3 +30,22 @@ def test_ingest_key_validation(tmp_path):
  assert c.post('/ingest',json={'text':'Server down'}).status_code==401
  assert c.post('/ingest',headers={'X-API-Key':'test-ingest-key'},json={'text':'Server down'}).status_code==201
  assert c.post('/ingest',headers={'X-API-Key':'test-ingest-key'},json={'text':''}).status_code==422
+
+
+def test_alert_history_is_authenticated_filtered_and_account_scoped(tmp_path):
+ c=make_client(tmp_path)
+ one=c.post('/auth/register',json={'email':'history-one@example.com','password':'StrongPass123!'}).json()
+ two=c.post('/auth/register',json={'email':'history-two@example.com','password':'StrongPass123!'}).json()
+ h1={'Authorization':f"Bearer {one['access_token']}"}
+ h2={'Authorization':f"Bearer {two['access_token']}"}
+ assert c.get('/alerts').status_code==401
+ first=c.post('/alerts',headers=h1,json={'text':'Server down in production'}).json()
+ c.post('/alerts',headers=h1,json={'text':'Weekly report is ready'})
+ c.post('/alerts',headers=h2,json={'text':'Payment failed'})
+ all_alerts=c.get('/alerts',headers=h1)
+ assert all_alerts.status_code==200
+ assert len(all_alerts.json())==2
+ assert all(a['user_id']==one['user']['user_id'] for a in all_alerts.json())
+ critical=c.get('/alerts',headers=h1,params={'urgency':'critical'})
+ assert len(critical.json())==1 and critical.json()[0]['id']==first['id']
+ assert c.get('/alerts',headers=h2).json()[0]['user_id']==two['user']['user_id']
