@@ -20,7 +20,8 @@ def test_acknowledgement_feedback_and_retry_are_account_scoped(tmp_path):
     other_headers = {"Authorization": "Bearer " + other["access_token"]}
 
     failed = client.post("/alerts", headers=headers, json={
-        "text": "A transient test event", "simulate_failures": ["push", "sms", "email"],
+        "text": "A transient test event", "received_at": "2026-12-20T12:00:00",
+        "simulate_failures": ["push", "sms", "email"],
     })
     assert failed.status_code == 201
     alert_id = failed.json()["id"]
