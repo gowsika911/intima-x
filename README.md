@@ -1,114 +1,95 @@
 # Intima-X — Smart Notification & Priority Alert Routing System
 
-Intima-X is a notification orchestration platform designed to reduce notification fatigue. It classifies incoming alerts by urgency, suppresses duplicates, respects quiet hours, and routes delivery through a fallback chain so important alerts are less likely to be missed.
+Intima-X is a notification orchestration platform designed to reduce notification fatigue. It classifies alerts by urgency, suppresses duplicates, respects quiet hours, and routes delivery through a fallback chain.
 
-## Product goals
-
-- Classify alerts as critical, high, normal, or low.
-- Evolve toward English, Tamil, and Tanglish alert understanding.
-- Reduce duplicate and low-value notifications.
-- Hold non-critical alerts during user-configured quiet hours.
-- Route through Push, then SMS, then Email, recording every delivery attempt.
-- Provide account-scoped alert history, metrics, delivery logs, and preferences.
-
-## Current implementation
+## Current capabilities
 
 ### Backend
-- FastAPI with SQLAlchemy 2 and PostgreSQL persistence.
-- Alembic migrations and Docker Compose PostgreSQL/pgvector service.
-- JWT authentication and Argon2 password hashing.
-- Account-scoped alert creation, alert history, delivery history, metrics, and quiet-hours settings.
-- API-key-protected external ingestion endpoint and rate limiting.
-- Rule-based urgency classification, duplicate detection, quiet-hour holding/release, and simulated Push/SMS/Email fallback.
+- FastAPI, SQLAlchemy 2, PostgreSQL, Alembic and JWT/Argon2 authentication.
+- Account-scoped alert creation, history, metrics, delivery attempts and quiet-hours settings.
+- Rule-first urgency classification, optional multilingual TF-IDF/Logistic Regression model, and optional local Ollama fallback.
+- English, Tamil and Tanglish synthetic starter examples; this dataset is a development baseline, not production validation.
+- Duplicate suppression, quiet-hour holding/release and simulated Push → SMS → Email fallback.
+- Alert acknowledgement, manual retry for failed alerts, and user priority-feedback capture.
+- Feedback examples are retrieved lexically and supplied as optional context to Ollama; this is not vector/pgvector RAG.
 
 ### Frontend
-- React 19, TypeScript, Vite, and React Router.
-- Responsive landing page with a custom dimensional notification-bell illustration and subtle motion.
-- Login and signup connected to the backend.
-- Protected dashboard workspace with overview metrics, recent alerts, urgency filters, alert composer, delivery log, and quiet-hours/account settings.
+- React, TypeScript, Vite and React Router.
+- Responsive glassmorphism landing page, login/signup and authenticated workspace.
+- Overview metrics, alert composer/history, delivery log, quiet-hours settings, acknowledgement, retry and priority feedback.
 
-**Delivery transparency:** all current delivery channels are simulated. No real SMS, email, or push notification is sent by the current implementation. ML classification, Ollama, RAG, feedback learning, escalation, real provider adapters, and CI are future phases.
+### Delivery transparency
+All delivery channels in this repository are simulated adapters. No SMS, email or push notification is sent to a real device. The retry action replays the simulated adapter and clears the injected demo failure list for that retry. Real provider integrations require credentials, provider-specific consent/configuration and verified adapter implementations.
 
-## Repository layout
+## Local development (Windows)
 
-```text
-intima-x/
-├── backend/       # FastAPI service, persistence, pipeline and pytest suite
-├── frontend/      # React + TypeScript + Vite application
-├── demo/          # Preserved browser-only prototype
-├── docs/          # Architecture, progress and review documentation
-├── docker/        # Container infrastructure documentation
-├── docker-compose.yml
-├── .env.example
-└── pyproject.toml
-```
-
-## Local development
-
-### 1. Configure environment
-
-Copy `.env.example` to `.env` and replace the development JWT secret and ingestion API key with random local values. Keep `.env` private and never commit it.
-
-### 2. Start PostgreSQL
-
-From the repository root:
-
-```bash
+1. Copy .env.example to .env and replace the local secrets.
+2. Start PostgreSQL:
+~~~cmd
 docker compose up -d db
-```
-
-### 3. Install backend dependencies and migrate
-
-Use Python 3.12 or a compatible newer Python version:
-
-```bash
+~~~
+3. Install dependencies and migrate:
+~~~cmd
 py -3.13 -m pip install -r backend/requirements.txt
 py -3.13 -m alembic upgrade head
-```
-
-### 4. Start the API
-
-From the repository root:
-
-```bash
+~~~
+4. Start the API from the repository root:
+~~~cmd
 py -3.13 -m uvicorn app.main:app --app-dir backend --reload
-```
-
-The API documentation is available at http://127.0.0.1:8000/docs.
-
-### 5. Start the frontend
-
-In a second terminal:
-
-```bash
+~~~
+5. In another terminal:
+~~~cmd
 cd frontend
 npm ci
 npm run dev
-```
+~~~
 
-The Vite development server normally runs at http://localhost:5173. The frontend API base URL defaults to `http://localhost:8000`; override it with `VITE_API_BASE_URL` in a local frontend environment file if needed.
+API docs: http://127.0.0.1:8000/docs  
+Frontend: http://localhost:5173
+
+## Full-stack Docker
+
+Copy .env.example to .env, set strong local secrets, then run:
+~~~cmd
+docker compose up --build
+~~~
+Open http://localhost:8080. API docs remain at http://localhost:8000/docs. The API container applies Alembic migrations before starting. For local Ollama from Docker Desktop, use host.docker.internal and set OLLAMA_MODEL to a model already pulled locally.
+
+## Train the optional ML model
+
+~~~cmd
+py -3.13 -m pip install -r backend/requirements.txt
+py -3.13 backend/scripts/train_classifier.py
+~~~
+Generated model/report artifacts are ignored by Git. Restart the API after training so its cached model loader can load the artifact.
 
 ## Verification
 
 From the repository root:
-
-```bash
+~~~cmd
 py -3.13 -m pytest -v
-```
-
-From `frontend/`:
-
-```bash
+~~~
+From frontend/:
+~~~cmd
+npm ci
 npm run lint
 npm run build
-```
+~~~
+GitHub Actions runs backend Ruff + pytest and frontend lint + production build on pushes and pull requests.
 
-A successful build or test result should only be recorded after it has been run locally or in CI and observed.
+## Production checklist
 
-## Development roadmap
+- Replace all example secrets; use a managed secret store in production.
+- Set exact allowed CORS origins and enforce HTTPS behind a trusted reverse proxy.
+- Use managed PostgreSQL with backups and least-privilege credentials.
+- Configure real delivery adapters only after adding verified provider implementations and credentials.
+- Review the synthetic Tamil/Tanglish corpus with native speakers and test on a separate consented holdout set.
+- Add vector embeddings/pgvector RAG, scheduled escalation/digest workflows, real provider delivery, load testing and screenshot-based accessibility/mobile QA before production deployment.
 
-See [docs/PROGRESS.md](docs/PROGRESS.md) for the phase-by-phase implementation and verification status. Work is delivered in reviewable phases; future ML, LLM/RAG, delivery integrations, hardening, and final QA are not claimed as complete.
+## Project status
+
+See docs/PROGRESS.md. This repository is a student project / development build and is not a production notification service.
 
 ## License
 
-No license has been declared for this repository. All rights remain with the repository owner unless a license is added.
+No license has been declared. All rights remain with the repository owner unless a license is added.

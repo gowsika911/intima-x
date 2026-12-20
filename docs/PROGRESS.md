@@ -2,41 +2,60 @@
 
 Last updated: 2026-12-20
 
-## Current implementation
+## Implemented in this delivery branch
 
-- Backend: FastAPI with SQLAlchemy persistence, PostgreSQL/pgvector Docker setup,
-  Alembic migrations, JWT authentication, password hashing, account-owned alert
-  and metrics routes, ingestion API-key validation, and rate limiting.
-- Alert pipeline: rule-based urgency classification, duplicate detection,
-  quiet-hours holding/release, simulated Push/SMS/Email fallback, delivery
-  attempts, and aggregate metrics.
-- Frontend: React 19, TypeScript, Vite, React Router, animated glassmorphism
-  landing page with a custom dimensional notification bell, login/signup, and
-  authenticated dashboard workspace.
-- Dashboard workspace: overview metrics, recent alerts, urgency breakdown,
-  send-alert composer, urgency-filtered alert history, delivery log, and
-  quiet-hours/account settings.
-- Dashboard APIs: account-scoped alert listing and delivery-history endpoints.
-- Legacy browser prototype remains in `demo/`.
-- Phase 4 adds an optional multilingual ML classifier. Ollama, RAG, feedback learning, escalation, real delivery adapters, full-stack deployment, and CI remain future work.
+- Phase 4: balanced synthetic English/Tamil/Tanglish urgency dataset, stratified TF-IDF + Logistic Regression training, evaluation artifacts, rule-first ML inference and safe fallback.
+- Phase 5 foundation: optional local Ollama JSON classification after rules/ML, per-user correction storage, and lexical retrieval of reviewed feedback examples as prompt context. This is not vector RAG and does not use pgvector embeddings yet.
+- Phase 6 foundation: account-scoped acknowledgement, manual retry of failed alerts, and feedback actions. Delivery providers remain simulated; there is no real SMS/email/push provider, background escalation scheduler or digest worker.
+- Phase 7 foundation: full-stack Docker Compose (PostgreSQL, API, Nginx frontend), readiness health check, and GitHub Actions for Ruff/pytest/frontend lint/build. Load testing and production security review remain.
+- Phase 8 foundation: consolidated setup, environment, limitations, verification and production checklist documentation. Screenshot-based accessibility/mobile QA still requires a local browser review.
 
 ## Phase status
 
-| Phase | Status | Evidence / notes |
+| Phase | Implementation status | Verification status |
 |---|---|---|
-| 0 - Repository foundation | Complete | Repository documentation, environment example, ignore rules, and tooling foundation merged to `main`. |
-| 1 - Backend foundation | Complete | SQLAlchemy/PostgreSQL, Alembic, JWT authentication, account isolation, ingestion API-key validation, and rate limiting merged to `main`. User-reported verification: 21 backend tests passed; migration reached Alembic head; health endpoint returned HTTP 200; registration persisted a user in PostgreSQL. |
-| 2 - React application foundation | Complete | React + TypeScript + Vite, public routes, landing/login/signup, and auth integration merged to `main`. User-reported production build and lint passed; signup/login verified. Screenshot-based visual QA remains deferred. |
-| 3 - Premium dashboard experience | Complete | Protected workspace, overview metrics, alert composer, alert history filters, delivery log, quiet-hours settings, account-scoped list APIs, and animated 3D-style bell landing hero merged to `main` in PR #4. User confirmed visual review; 23 backend tests passed, frontend build passed, and lint reported 0 errors/0 warnings. |
-| 4 - Multilingual ML classifier | In progress | Created a balanced 180-row synthetic English/Tamil/Tanglish starter dataset, TF-IDF + Logistic Regression training/evaluation script, optional model inference with confidence threshold and rule-first fallback, and focused tests. Local dependency install, training, metrics review, and full regression verification remain. |
-| 5 - LLM and RAG | Not started | Ollama, embeddings, retrieval and feedback pending. |
-| 6 - Delivery and escalation | Not started | Acknowledgements, digest, retries and real adapters pending. |
-| 7 - Evaluation and hardening | Not started | Security review, load tests, full-stack Docker verification and CI pending. |
-| 8 - Final QA and documentation | Not started | Accessibility, responsive QA, screenshots and review materials pending. |
+| 0 - Repository foundation | Complete and merged to main | User-reported verification recorded in project history |
+| 1 - Backend foundation | Complete and merged to main | User-reported 21 tests, PostgreSQL migration and health check passed |
+| 2 - React foundation | Complete and merged to main | User-reported frontend build and lint passed |
+| 3 - Dashboard | Complete and merged to main | User-reported 23 backend tests, frontend build/lint and UI review |
+| 4 - ML classifier | Implemented on this branch | Local model training, metrics review and full regression suite pending |
+| 5 - Ollama + feedback retrieval | Implemented as optional fallback and lexical retrieval | Ollama integration test with local model pending; vector RAG explicitly not implemented |
+| 6 - Acknowledgement + retry | Implemented as account-scoped API/UI actions | API/UI end-to-end verification pending; real channel adapters and scheduled escalation/digest not implemented |
+| 7 - Docker + CI | Compose and CI workflow added | Docker build/compose and GitHub Actions results pending |
+| 8 - Final docs/QA | Documentation and manual QA checklist added | Screenshot-based responsive/accessibility review pending |
+
+## Local verification commands (Windows)
+
+From repository root:
+~~~cmd
+py -3.13 -m pip install -r backend/requirements.txt
+py -3.13 -m alembic upgrade head
+py -3.13 backend/scripts/train_classifier.py
+py -3.13 -m pytest -v
+~~~
+
+From frontend/:
+~~~cmd
+npm ci
+npm run lint
+npm run build
+~~~
+
+Full-stack containers:
+~~~cmd
+docker compose config
+docker compose up --build
+~~~
+
+## Known limitations before production
+
+- Training corpus is small and synthetic; it is not a validated Tamil/Tanglish model.
+- Ollama is optional and only used when OLLAMA_MODEL is configured. Failure times out and returns to the safe fallback.
+- Feedback retrieval is lexical top-match retrieval, not embedding/vector RAG.
+- Push/SMS/Email are simulated. Retry clears injected simulated failures for demonstration; no real provider call occurs.
+- No scheduled escalation/digest worker, no real provider integration, no load-test results and no user-facing web-push permission workflow yet.
+- Screenshot-based visual/accessibility QA must be performed in a local browser at desktop and mobile widths.
 
 ## Verification policy
 
-Only record a test, build, container, or deployment as passing after it has been
-executed in an environment where its result can be observed. User-reported
-verification is identified as such; repository source inspection alone is not
-test execution.
+Only mark tests, builds, containers, or deployment as passing after their results are observed in CI or the user's local environment. Repository source inspection alone is not test execution.
