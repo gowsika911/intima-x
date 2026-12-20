@@ -18,8 +18,7 @@ Last updated: 2026-12-20
   quiet-hours/account settings.
 - Dashboard APIs: account-scoped alert listing and delivery-history endpoints.
 - Legacy browser prototype remains in `demo/`.
-- ML classification, Ollama, RAG, feedback learning, escalation, real delivery
-  adapters, full-stack deployment, and CI remain future work.
+- Phase 4 adds an optional multilingual ML classifier. Ollama, RAG, feedback learning, escalation, real delivery adapters, full-stack deployment, and CI remain future work.
 
 ## Phase status
 
