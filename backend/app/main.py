@@ -30,8 +30,8 @@ class AlertIn(BaseModel):
 class LegacyAlertIn(AlertIn):
     user_id: str = Field(min_length=1)
 class QuietHoursIn(BaseModel):
-    quiet_start: str = Field(pattern=r"^([01]\\d|2[0-3]):[0-5]\\d$")
-    quiet_end: str = Field(pattern=r"^([01]\\d|2[0-3]):[0-5]\\d$")
+    quiet_start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    quiet_end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 def create_app(db_path: str | None = None, *, settings: Settings | None = None,
                database_url: str | None = None, create_schema: bool = False) -> FastAPI:
