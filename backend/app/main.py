@@ -2,7 +2,7 @@ import hmac
 from datetime import datetime
 from uuid import uuid4
 import jwt
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -119,6 +119,15 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
                            config.ingestion_user_id + "@service.invalid", "!")
         return process_alert(db, config.ingestion_user_id, payload.source, payload.text,
             payload.received_at or datetime.now(), payload.simulate_failures)
+
+    @app.get("/alerts")
+    def list_alerts(
+        urgency: str | None = Query(default=None, pattern="^(critical|high|normal|low)$"),
+        status: str | None = Query(default=None, pattern="^(received|delivered|failed|held|suppressed)$"),
+        limit: int = Query(default=100, ge=1, le=200),
+        user_id: str = Depends(current_user),
+    ):
+        return db.list_alerts(user_id, urgency=urgency, status=status, limit=limit)
 
     @app.get("/alerts/{alert_id}")
     def get_alert(alert_id: int, user_id: str = Depends(current_user)):
