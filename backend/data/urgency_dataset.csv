@@ -1,0 +1,181 @@
+text,urgency,language,source
+"Production server is down and customer requests are failing",critical,en,synthetic_v1
+"Critical security breach detected in the payment service",critical,en,synthetic_v1
+"Database is unavailable and all transactions have stopped",critical,en,synthetic_v1
+"Emergency: data loss detected in the primary storage cluster",critical,en,synthetic_v1
+"Fire alarm triggered in the main server room",critical,en,synthetic_v1
+"Urgent: authentication service outage affects every user",critical,en,synthetic_v1
+"Payment gateway is completely offline",critical,en,synthetic_v1
+"Malware detected on the production host; isolate immediately",critical,en,synthetic_v1
+"Critical memory failure is causing the application to crash",critical,en,synthetic_v1
+"Network outage has disconnected the entire office",critical,en,synthetic_v1
+"Production API is returning errors for all requests",critical,en,synthetic_v1
+"Backup restore failed and customer data is at risk",critical,en,synthetic_v1
+"Emergency evacuation required due to a gas leak",critical,en,synthetic_v1
+"Unauthorized access detected on the administrator account",critical,en,synthetic_v1
+"Core application is down after the latest deployment",critical,en,synthetic_v1
+"முக்கியம்: production server முழுவதும் செயலிழந்துவிட்டது",critical,ta,synthetic_v1
+"அவசரம்: payment service வேலை செய்யவில்லை",critical,ta,synthetic_v1
+"தரவுத்தளத்தில் கோளாறு; அனைத்து பரிவர்த்தனைகளும் நிறுத்தப்பட்டன",critical,ta,synthetic_v1
+"முக்கிய பாதுகாப்பு மீறல் கண்டறியப்பட்டது",critical,ta,synthetic_v1
+"முதன்மை storage-ல் data loss ஏற்பட்டுள்ளது",critical,ta,synthetic_v1
+"அவசரம்: authentication service down ஆகிவிட்டது",critical,ta,synthetic_v1
+"server room-ல் தீ எச்சரிக்கை வந்துள்ளது",critical,ta,synthetic_v1
+"அனைத்து users-க்கும் application open ஆகவில்லை",critical,ta,synthetic_v1
+"payment gateway முழுவதும் முடங்கியுள்ளது",critical,ta,synthetic_v1
+"admin account-ல் அனுமதியற்ற login கண்டறியப்பட்டது",critical,ta,synthetic_v1
+"production API எந்த request-க்கும் பதில் தரவில்லை",critical,ta,synthetic_v1
+"முக்கியமான backup restore தோல்வியடைந்தது",critical,ta,synthetic_v1
+"network outage காரணமாக அலுவலக இணைப்பு துண்டிக்கப்பட்டது",critical,ta,synthetic_v1
+"தீ விபத்து காரணமாக உடனடி வெளியேற்றம் தேவை",critical,ta,synthetic_v1
+"critical database failure காரணமாக service நிறுத்தப்பட்டது",critical,ta,synthetic_v1
+"Romba urgent, production server down aagiduchu",critical,tanglish,synthetic_v1
+"Payment service full ah stop aagiduchu, critical issue",critical,tanglish,synthetic_v1
+"Database connect aagala, all transactions fail aaguthu",critical,tanglish,synthetic_v1
+"Security breach detect aagirukku, immediate action venum",critical,tanglish,synthetic_v1
+"Primary storage la data loss nadanthirukku",critical,tanglish,synthetic_v1
+"Emergency, authentication service work aagala",critical,tanglish,synthetic_v1
+"Server room la fire alarm trigger aagirukku",critical,tanglish,synthetic_v1
+"Application ella users kum crash aaguthu",critical,tanglish,synthetic_v1
+"Payment gateway completely offline la irukku",critical,tanglish,synthetic_v1
+"Admin account la unauthorized login nadanthirukku",critical,tanglish,synthetic_v1
+"Production API response kudukala, service down",critical,tanglish,synthetic_v1
+"Backup restore fail aachu, customer data risk la irukku",critical,tanglish,synthetic_v1
+"Network outage nala office connection cut aagiduchu",critical,tanglish,synthetic_v1
+"Gas leak irukku, immediate evacuation venum",critical,tanglish,synthetic_v1
+"Core application deploy apram down aagiduchu",critical,tanglish,synthetic_v1
+"Final semester exam timetable has been published",high,en,synthetic_v1
+"Assignment submission deadline is tomorrow",high,en,synthetic_v1
+"Your tuition fee payment is due today",high,en,synthetic_v1
+"Hall ticket download closes at 5 PM",high,en,synthetic_v1
+"Interview is scheduled for tomorrow morning",high,en,synthetic_v1
+"Project review submission is required by Friday",high,en,synthetic_v1
+"Scholarship application closes in two days",high,en,synthetic_v1
+"Bus route has changed starting tomorrow",high,en,synthetic_v1
+"Important meeting begins in thirty minutes",high,en,synthetic_v1
+"Registration deadline for the workshop is today",high,en,synthetic_v1
+"Attendance is below the required eligibility level",high,en,synthetic_v1
+"Your document verification appointment is tomorrow",high,en,synthetic_v1
+"Exam fee must be paid before the last date",high,en,synthetic_v1
+"Lab assessment has been rescheduled to this afternoon",high,en,synthetic_v1
+"Please approve the pending release before deployment",high,en,synthetic_v1
+"நாளை semester தேர்வு அட்டவணை வெளியிடப்படுகிறது",high,ta,synthetic_v1
+"Assignment சமர்ப்பிக்க கடைசி நாள் நாளை",high,ta,synthetic_v1
+"கல்லூரி கட்டணம் இன்று செலுத்த வேண்டும்",high,ta,synthetic_v1
+"Hall ticket download இன்று மாலை முடிவடைகிறது",high,ta,synthetic_v1
+"நாளை காலை interview நடைபெற உள்ளது",high,ta,synthetic_v1
+"Project review report வெள்ளிக்கிழமைக்குள் சமர்ப்பிக்கவும்",high,ta,synthetic_v1
+"Scholarship விண்ணப்பிக்க இன்னும் இரண்டு நாட்கள் மட்டுமே",high,ta,synthetic_v1
+"நாளை முதல் bus route மாற்றப்பட்டுள்ளது",high,ta,synthetic_v1
+"முக்கிய meeting இன்னும் முப்பது நிமிடங்களில் தொடங்கும்",high,ta,synthetic_v1
+"Workshop registration இன்று முடிவடைகிறது",high,ta,synthetic_v1
+"உங்கள் attendance தேவையான அளவை விட குறைவாக உள்ளது",high,ta,synthetic_v1
+"Document verification நாளை நடைபெறும்",high,ta,synthetic_v1
+"கடைசி தேதிக்கு முன் exam fee செலுத்தவும்",high,ta,synthetic_v1
+"Lab assessment இன்று பிற்பகலுக்கு மாற்றப்பட்டுள்ளது",high,ta,synthetic_v1
+"Deployment முன் pending release-ஐ approve செய்யவும்",high,ta,synthetic_v1
+"Naalaiku semester exam timetable release aagum",high,tanglish,synthetic_v1
+"Assignment submit panna last date naalaiku",high,tanglish,synthetic_v1
+"College fees inniku pay pannanum",high,tanglish,synthetic_v1
+"Hall ticket download inniku evening close aagum",high,tanglish,synthetic_v1
+"Naalaiku morning interview schedule pannirukanga",high,tanglish,synthetic_v1
+"Project review report Friday kulla submit pannanum",high,tanglish,synthetic_v1
+"Scholarship apply panna innum rendu naal than irukku",high,tanglish,synthetic_v1
+"Naalaiku irundhu bus route change aaguthu",high,tanglish,synthetic_v1
+"Important meeting innum 30 minutes la start aagum",high,tanglish,synthetic_v1
+"Workshop registration inniku close aaguthu",high,tanglish,synthetic_v1
+"Un attendance required percentage vida kammiya irukku",high,tanglish,synthetic_v1
+"Document verification appointment naalaiku",high,tanglish,synthetic_v1
+"Last date ku munnadi exam fee pay pannunga",high,tanglish,synthetic_v1
+"Lab assessment inniku afternoon ku postpone pannitanga",high,tanglish,synthetic_v1
+"Deployment ku munnadi pending release approve pannunga",high,tanglish,synthetic_v1
+"Your weekly class schedule is now available",normal,en,synthetic_v1
+"Library operating hours are updated for this month",normal,en,synthetic_v1
+"Team standup notes have been added to the workspace",normal,en,synthetic_v1
+"The cafeteria menu is available for next week",normal,en,synthetic_v1
+"Your profile information was updated successfully",normal,en,synthetic_v1
+"New study material is available in the course portal",normal,en,synthetic_v1
+"The project repository received a documentation update",normal,en,synthetic_v1
+"Monthly usage summary is ready to view",normal,en,synthetic_v1
+"Tomorrow's weather information is available",normal,en,synthetic_v1
+"A new discussion thread was created in your group",normal,en,synthetic_v1
+"Your device completed the routine software update",normal,en,synthetic_v1
+"Meeting minutes have been shared with the team",normal,en,synthetic_v1
+"The office parking layout has been refreshed",normal,en,synthetic_v1
+"Your course feedback response was recorded",normal,en,synthetic_v1
+"A new feature guide is available in the help center",normal,en,synthetic_v1
+"இந்த வார வகுப்பு அட்டவணை இணையதளத்தில் உள்ளது",normal,ta,synthetic_v1
+"நூலக நேரம் இந்த மாதத்திற்கு புதுப்பிக்கப்பட்டுள்ளது",normal,ta,synthetic_v1
+"குழு meeting குறிப்புகள் workspace-ல் சேர்க்கப்பட்டுள்ளன",normal,ta,synthetic_v1
+"அடுத்த வார உணவக menu வெளியிடப்பட்டுள்ளது",normal,ta,synthetic_v1
+"உங்கள் profile விவரங்கள் வெற்றிகரமாக புதுப்பிக்கப்பட்டன",normal,ta,synthetic_v1
+"பாடத்திற்கான புதிய study material portal-ல் உள்ளது",normal,ta,synthetic_v1
+"Project repository-ல் documentation புதுப்பிக்கப்பட்டுள்ளது",normal,ta,synthetic_v1
+"இந்த மாத usage summary பார்க்க தயாராக உள்ளது",normal,ta,synthetic_v1
+"நாளைய வானிலை தகவல் கிடைக்கிறது",normal,ta,synthetic_v1
+"உங்கள் குழுவில் புதிய discussion தொடங்கப்பட்டுள்ளது",normal,ta,synthetic_v1
+"உங்கள் சாதனத்தின் வழக்கமான software update முடிந்தது",normal,ta,synthetic_v1
+"Meeting minutes குழுவுடன் பகிரப்பட்டுள்ளன",normal,ta,synthetic_v1
+"அலுவலக parking விவரங்கள் புதுப்பிக்கப்பட்டுள்ளன",normal,ta,synthetic_v1
+"Course feedback பதிவு செய்யப்பட்டுள்ளது",normal,ta,synthetic_v1
+"Help center-ல் புதிய feature guide உள்ளது",normal,ta,synthetic_v1
+"Intha week class schedule portal la update pannirukanga",normal,tanglish,synthetic_v1
+"Library timing indha month ku update aagirukku",normal,tanglish,synthetic_v1
+"Team meeting notes workspace la add pannitanga",normal,tanglish,synthetic_v1
+"Next week cafeteria menu available ah irukku",normal,tanglish,synthetic_v1
+"Unga profile details successfully update aagiduchu",normal,tanglish,synthetic_v1
+"Course ku pudhu study material portal la irukku",normal,tanglish,synthetic_v1
+"Project repo documentation update pannirukanga",normal,tanglish,synthetic_v1
+"Monthly usage summary ready ah irukku",normal,tanglish,synthetic_v1
+"Naalaiku weather details available ah irukku",normal,tanglish,synthetic_v1
+"Group la pudhu discussion thread create pannirukanga",normal,tanglish,synthetic_v1
+"Device oda regular software update complete aachu",normal,tanglish,synthetic_v1
+"Meeting minutes team kooda share pannitanga",normal,tanglish,synthetic_v1
+"Office parking details refresh pannirukanga",normal,tanglish,synthetic_v1
+"Course feedback response record aagiduchu",normal,tanglish,synthetic_v1
+"Help center la new feature guide available",normal,tanglish,synthetic_v1
+"Weekend store sale offers are now available",low,en,synthetic_v1
+"Subscribe to our monthly product newsletter",low,en,synthetic_v1
+"Get twenty percent off selected accessories today",low,en,synthetic_v1
+"Join our optional community webinar next month",low,en,synthetic_v1
+"Explore the new seasonal collection",low,en,synthetic_v1
+"Your rewards account has a promotional bonus",low,en,synthetic_v1
+"Refer a friend and receive a special discount",low,en,synthetic_v1
+"New blog article: tips for a productive week",low,en,synthetic_v1
+"Limited time offer on premium membership",low,en,synthetic_v1
+"Follow our social page for product updates",low,en,synthetic_v1
+"Download the free lifestyle inspiration guide",low,en,synthetic_v1
+"Early bird discount is available for the event",low,en,synthetic_v1
+"Check out this week's featured products",low,en,synthetic_v1
+"Your shopping wishlist has new recommendations",low,en,synthetic_v1
+"Unsubscribe anytime from promotional updates",low,en,synthetic_v1
+"வார இறுதி சிறப்பு விற்பனை சலுகைகள் கிடைக்கின்றன",low,ta,synthetic_v1
+"எங்கள் மாதாந்திர newsletter-ல் இணையுங்கள்",low,ta,synthetic_v1
+"தேர்ந்தெடுக்கப்பட்ட பொருட்களுக்கு இருபது சதவீத தள்ளுபடி",low,ta,synthetic_v1
+"அடுத்த மாத webinar விருப்பமாக நடைபெறும்",low,ta,synthetic_v1
+"புதிய seasonal collection-ஐ பாருங்கள்",low,ta,synthetic_v1
+"உங்கள் rewards கணக்கிற்கு promotional bonus",low,ta,synthetic_v1
+"நண்பரை அழைத்து special discount பெறுங்கள்",low,ta,synthetic_v1
+"இந்த வார productivity tips பற்றிய புதிய blog",low,ta,synthetic_v1
+"Premium membership-க்கு குறுகிய கால offer",low,ta,synthetic_v1
+"புதிய product updates-க்கு எங்கள் social page-ஐ follow செய்யுங்கள்",low,ta,synthetic_v1
+"இலவச lifestyle guide-ஐ download செய்யுங்கள்",low,ta,synthetic_v1
+"Event-க்கு early bird discount கிடைக்கிறது",low,ta,synthetic_v1
+"இந்த வார featured products-ஐ பாருங்கள்",low,ta,synthetic_v1
+"Shopping wishlist-ல் புதிய பரிந்துரைகள் உள்ளன",low,ta,synthetic_v1
+"Promotional updates-இலிருந்து எப்போது வேண்டுமானாலும் விலகலாம்",low,ta,synthetic_v1
+"Weekend sale offers ippo available ah irukku",low,tanglish,synthetic_v1
+"Monthly product newsletter ku subscribe pannunga",low,tanglish,synthetic_v1
+"Selected accessories ku 20 percent discount",low,tanglish,synthetic_v1
+"Next month optional webinar join pannunga",low,tanglish,synthetic_v1
+"New seasonal collection vandhirukku, check pannunga",low,tanglish,synthetic_v1
+"Unga rewards account ku promotional bonus",low,tanglish,synthetic_v1
+"Friend ah refer panni special discount get pannunga",low,tanglish,synthetic_v1
+"Productivity tips pathi new blog publish pannirukanga",low,tanglish,synthetic_v1
+"Premium membership ku limited time offer",low,tanglish,synthetic_v1
+"Product updates ku social page follow pannunga",low,tanglish,synthetic_v1
+"Free lifestyle guide download pannalam",low,tanglish,synthetic_v1
+"Event ku early bird discount available",low,tanglish,synthetic_v1
+"This week featured products check pannunga",low,tanglish,synthetic_v1
+"Shopping wishlist ku new recommendations vandhirukku",low,tanglish,synthetic_v1
+"Promotional updates venam na unsubscribe pannalam",low,tanglish,synthetic_v1
