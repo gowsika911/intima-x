@@ -30,3 +30,10 @@ The existing keyword rules run first and retain precedence. If no rule matches, 
 ## Important limitations
 
 A successful training run is not proof of real-world accuracy. The dataset is small and synthetic, so reported evaluation metrics are only a development baseline. Do not claim production-grade multilingual understanding until the dataset is independently reviewed, expanded, and evaluated on a separate real-world holdout set.
+
+
+## Optional Ollama fallback and reviewed feedback
+
+After keyword rules and the trained classifier, the API can optionally ask a local Ollama model to classify an ambiguous message. Configure OLLAMA_BASE_URL, OLLAMA_MODEL and OLLAMA_TIMEOUT_SECONDS in the backend environment. Leave OLLAMA_MODEL empty to disable the integration. The request is sent only to the configured local Ollama endpoint; if it times out, returns invalid JSON, or produces an unsupported label, the API retains the conservative normal/needs_ml fallback.
+
+Authenticated users can submit a corrected urgency through POST /alerts/{alert_id}/feedback. Corrections are stored with account ownership and can be retrieved as a small set of lexical matches to guide later Ollama prompts. This is a lightweight feedback-retrieval prototype, not vector RAG. Do not treat it as an automatically retrained model: corrections do not alter the saved Logistic Regression artifact.
