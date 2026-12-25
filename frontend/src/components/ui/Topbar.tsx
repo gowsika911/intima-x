@@ -34,12 +34,12 @@ export function Topbar({
         >
           <Menu size={20} strokeWidth={2} />
         </button>
-        <div>
-          <strong style={{ color: 'var(--ix-navy)', fontSize: 16, display: 'block' }}>
-            {title}
-          </strong>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+          <span style={{ color: 'var(--ix-text-soft)' }}>Workspace</span>
+          <span style={{ color: 'var(--ix-text-soft)' }}>/</span>
+          <strong style={{ color: 'var(--ix-navy)' }}>{title}</strong>
           {subtitle && (
-            <small style={{ color: 'var(--ix-text-soft)', fontSize: 12 }}>{subtitle}</small>
+            <span className="ix-sr-only">{subtitle}</span>
           )}
         </div>
       </div>

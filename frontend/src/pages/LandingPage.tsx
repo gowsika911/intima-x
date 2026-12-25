@@ -12,7 +12,8 @@ const LandingSections = lazy(() =>
   })),
 )
 
-const HEADLINE_WORDS = ['Route', 'critical', 'alerts', 'without', 'the', 'noise.']
+const HEADLINE_TOP = ['Route', 'critical', 'alerts']
+const HEADLINE_ACCENT = ['without', 'the', 'noise.']
 
 export default function LandingPage() {
   useDocumentMeta(
@@ -110,42 +111,52 @@ export default function LandingPage() {
               <div className="ix-hero-eyebrow">Priority Alert Routing</div>
 
               <h1 className="ix-hero-title">
-                {HEADLINE_WORDS.map((word, idx) => (
-                  <span key={word} className="ix-word-mask">
-                    <motion.span
-                      style={{ display: 'inline-block' }}
-                      initial={reducedMotion ? false : { y: '100%' }}
-                      animate={{ y: '0%' }}
-                      transition={{
-                        duration: 0.38,
-                        delay: reducedMotion ? 0 : 0.08 + idx * 0.06,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                    >
-                      {word}
-                    </motion.span>
-                  </span>
-                ))}
+                <span style={{ display: 'block' }}>
+                  {HEADLINE_TOP.map((word, idx) => (
+                    <span key={word} className="ix-word-mask">
+                      <motion.span
+                        style={{ display: 'inline-block' }}
+                        initial={reducedMotion ? false : { y: '100%' }}
+                        animate={{ y: '0%' }}
+                        transition={{
+                          duration: 0.34,
+                          delay: reducedMotion ? 0 : 0.04 + idx * 0.05,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                      >
+                        {word}
+                      </motion.span>
+                    </span>
+                  ))}
+                </span>
+                <span style={{ display: 'block', color: 'var(--ix-blue)' }}>
+                  {HEADLINE_ACCENT.map((word, idx) => (
+                    <span key={word} className="ix-word-mask">
+                      <motion.span
+                        style={{ display: 'inline-block' }}
+                        initial={reducedMotion ? false : { y: '100%' }}
+                        animate={{ y: '0%' }}
+                        transition={{
+                          duration: 0.34,
+                          delay: reducedMotion ? 0 : 0.18 + idx * 0.05,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                      >
+                        {word}
+                      </motion.span>
+                    </span>
+                  ))}
+                </span>
               </h1>
 
-              <motion.p
-                className="ix-hero-sub"
-                initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: reducedMotion ? 0 : 0.45 }}
-              >
+              <p className="ix-hero-sub">
                 Intima-X classifies incoming notifications in English, Tamil, and Tanglish,
                 collapses duplicates with pgvector embeddings, holds non-critical alerts
                 during quiet hours, and escalates unacknowledged incidents across Push,
                 SMS, and Email.
-              </motion.p>
+              </p>
 
-              <motion.div
-                className="ix-hero-cta"
-                initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: reducedMotion ? 0 : 0.58 }}
-              >
+              <div className="ix-hero-cta">
                 <Link to="/signup" className="ix-btn ix-btn-primary ix-btn-lg">
                   Open workspace
                   <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
@@ -153,7 +164,7 @@ export default function LandingPage() {
                 <a href="#how-it-works" className="ix-btn ix-btn-outline ix-btn-lg">
                   Inspect pipeline
                 </a>
-              </motion.div>
+              </div>
 
               <div className="ix-hero-facts">
                 <span>

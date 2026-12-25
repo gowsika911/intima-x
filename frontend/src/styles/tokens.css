@@ -16,19 +16,20 @@ html, body {
   --ix-blue-hover: #0859B8;
   --ix-sky: #0A95F0;
 
-  /* Background gradient */
-  --ix-bg-top: #E9F3FF;
-  --ix-bg-mid: #CFE4FF;
-  --ix-bg-bottom: #A9CDFB;
-  --ix-bg-gradient: linear-gradient(160deg, #E9F3FF 0%, #CFE4FF 52%, #A9CDFB 100%);
+  /* Background gradient — luminous airy sky-blue canvas */
+  --ix-bg-top: #F7FBFF;
+  --ix-bg-mid: #EAF3FF;
+  --ix-bg-bottom: #D8E9FE;
+  --ix-bg-gradient: radial-gradient(960px 540px at 78% 8%, rgba(10, 149, 240, 0.14), transparent 62%),
+    linear-gradient(180deg, #F8FBFF 0%, #EAF3FF 55%, #D8E9FE 100%);
 
   /* Glass surfaces */
-  --ix-glass-bg: rgba(255, 255, 255, 0.42);
-  --ix-glass-bg-strong: rgba(255, 255, 255, 0.72);
-  --ix-glass-border: 1px solid rgba(255, 255, 255, 0.75);
+  --ix-glass-bg: rgba(255, 255, 255, 0.72);
+  --ix-glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --ix-glass-border: 1px solid rgba(255, 255, 255, 0.92);
   --ix-glass-blur: blur(20px) saturate(170%);
-  --ix-shadow-glass: 0 16px 40px rgba(10, 31, 92, 0.08), 0 2px 8px rgba(10, 108, 220, 0.06);
-  --ix-shadow-sm: 0 4px 16px rgba(10, 31, 92, 0.06);
+  --ix-shadow-glass: 0 12px 32px rgba(10, 31, 92, 0.06), 0 1px 3px rgba(10, 31, 92, 0.04);
+  --ix-shadow-sm: 0 4px 14px rgba(10, 31, 92, 0.05);
 
   /* Semantic urgency & status */
   --ix-critical: #DC2626;
