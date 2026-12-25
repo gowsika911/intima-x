@@ -175,6 +175,25 @@ export default function LandingPage() {
 
             {useCasesOpen && (
               <div className="lp-dropdown" role="menu" aria-label="Use cases">
+                <svg
+                  className="lp-cloud-svg"
+                  viewBox="0 0 700 320"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="cloudFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
+                      <stop offset="100%" stopColor="#EDF5FF" stopOpacity="0.96" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M110 278 C46 278 14 238 14 188 C14 142 46 106 94 102 C110 52 160 22 218 28 C252 6 312 4 352 28 C392 4 456 6 492 32 C548 26 600 56 614 104 C660 110 688 146 688 190 C688 240 654 278 592 278 C550 296 490 296 446 280 C398 300 302 300 254 280 C210 296 150 296 110 278 Z"
+                    fill="url(#cloudFill)"
+                    stroke="rgba(10, 108, 220, 0.16)"
+                    strokeWidth="2"
+                  />
+                </svg>
                 <div className="lp-dropdown-col">
                   {USE_CASES_LEFT.map((item) => (
                     <a
