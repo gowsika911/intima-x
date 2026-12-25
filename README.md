@@ -14,9 +14,22 @@ Intima-X is a notification orchestration platform designed to reduce notificatio
 - Feedback examples are retrieved lexically and supplied as optional context to Ollama; this is not vector/pgvector RAG.
 
 ### Frontend
-- React, TypeScript, Vite and React Router.
-- Responsive glassmorphism landing page, login/signup and authenticated workspace.
-- Overview metrics, alert composer/history, delivery log, quiet-hours settings, acknowledgement, retry and priority feedback.
+- React, TypeScript, Vite, React Router, `lucide-react`, `motion`, GSAP ScrollTrigger, and Recharts.
+- Sky-blue glassmorphism design system (`src/styles/tokens.css`, `src/components/ui/`), interactive Landing simulator, split Login/Create Account, and 6-view Workspace (`Overview`, `Send alert`, `Alerts`, `Delivery log`, `Feedback`, `Settings`).
+
+## Screenshots
+
+| Landing (`1440px`) | Overview (`1440px`) |
+|---|---|
+| ![Landing](docs/screenshots/after/landing-1440.png) | ![Overview](docs/screenshots/after/app-overview-1440.png) |
+
+| Send Alert (`1440px`) | Alerts (`1440px`) |
+|---|---|
+| ![Send Alert](docs/screenshots/after/app-send-1440.png) | ![Alerts](docs/screenshots/after/app-alerts-1440.png) |
+
+| Delivery Log (`1440px`) | Mobile Landing (`390px`) |
+|---|---|
+| ![Delivery Log](docs/screenshots/after/app-deliveries-1440.png) | ![Mobile Landing](docs/screenshots/after/landing-390.png) |
 
 ### Delivery transparency
 Delivery adapters use a single `ChannelAdapter` interface with **Simulated** as the default for Push, SMS, and Email. Optional live providers (**SMTP**, **Web Push**, and **Telegram**) can be enabled via environment variables (`SMTP_HOST`, `WEBPUSH_ENDPOINT`, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`). Both the `/channels` API and the UI clearly label whether each channel is `Simulated` or `Live`. No external message is sent unless a live provider is explicitly configured.

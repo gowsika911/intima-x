@@ -32,18 +32,22 @@ export default function FeedbackPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadFeedback = useCallback(() => {
-    setLoading(true)
-    setError('')
-    getAlerts({ limit: 200 })
+  const fetchFeedback = useCallback(() => {
+    return getAlerts({ limit: 200 })
       .then((rows) => setItems(rows.filter((row) => Boolean(row.latest_feedback))))
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
 
+  const loadFeedback = useCallback(() => {
+    setLoading(true)
+    setError('')
+    void fetchFeedback()
+  }, [fetchFeedback])
+
   useEffect(() => {
-    loadFeedback()
-  }, [loadFeedback])
+    void fetchFeedback()
+  }, [fetchFeedback])
 
   const columns: TableColumn<AlertRecord>[] = [
     {

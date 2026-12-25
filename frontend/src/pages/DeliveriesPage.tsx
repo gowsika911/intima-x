@@ -37,10 +37,8 @@ export default function DeliveriesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadData = useCallback(() => {
-    setLoading(true)
-    setError('')
-    Promise.all([getDeliveries(), getChannels()])
+  const fetchDeliveries = useCallback(() => {
+    return Promise.all([getDeliveries(), getChannels()])
       .then(([data, channelList]) => {
         setRows(data)
         setChannels(channelList)
@@ -49,9 +47,15 @@ export default function DeliveriesPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  const loadData = useCallback(() => {
+    setLoading(true)
+    setError('')
+    void fetchDeliveries()
+  }, [fetchDeliveries])
+
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    void fetchDeliveries()
+  }, [fetchDeliveries])
 
   const simulatedSet = new Set(
     channels.filter((ch) => ch.simulated).map((ch) => ch.channel.toLowerCase()),

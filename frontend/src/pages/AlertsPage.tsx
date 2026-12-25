@@ -76,10 +76,8 @@ export default function AlertsPage() {
   const [feedbackComment, setFeedbackComment] = useState('')
   const [feedbackError, setFeedbackError] = useState('')
 
-  const loadAlerts = useCallback(() => {
-    setLoading(true)
-    setError('')
-    getAlerts({
+  const fetchAlerts = useCallback(() => {
+    return getAlerts({
       urgency: urgencyFilter === 'all' ? undefined : urgencyFilter,
       status: statusFilter === 'all' ? undefined : statusFilter,
       limit: 200,
@@ -92,9 +90,15 @@ export default function AlertsPage() {
       .finally(() => setLoading(false))
   }, [urgencyFilter, statusFilter])
 
+  const loadAlerts = useCallback(() => {
+    setLoading(true)
+    setError('')
+    void fetchAlerts()
+  }, [fetchAlerts])
+
   useEffect(() => {
-    loadAlerts()
-  }, [loadAlerts])
+    void fetchAlerts()
+  }, [fetchAlerts])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()

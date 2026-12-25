@@ -56,10 +56,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadData = useCallback(() => {
-    setLoading(true)
-    setError('')
-    Promise.all([getMetrics(), getAlerts({ limit: 50 })])
+  const fetchOverview = useCallback(() => {
+    return Promise.all([getMetrics(), getAlerts({ limit: 50 })])
       .then(([metricData, alertData]) => {
         setMetrics(metricData)
         setAlerts(alertData)
@@ -68,9 +66,15 @@ export default function DashboardPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  const loadData = useCallback(() => {
+    setLoading(true)
+    setError('')
+    void fetchOverview()
+  }, [fetchOverview])
+
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    void fetchOverview()
+  }, [fetchOverview])
 
   const statusData = useMemo<ChartDatum[]>(() => {
     if (!metrics) return []

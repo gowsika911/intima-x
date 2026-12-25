@@ -51,10 +51,8 @@ export default function SettingsPage() {
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
 
-  const loadSettings = useCallback(() => {
-    setLoading(true)
-    setError('')
-    Promise.all([getProfile(), getChannels()])
+  const fetchSettings = useCallback(() => {
+    return Promise.all([getProfile(), getChannels()])
       .then(([data, channelList]) => {
         setProfile(data)
         setStart(data.quiet_start)
@@ -67,9 +65,15 @@ export default function SettingsPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  const loadSettings = useCallback(() => {
+    setLoading(true)
+    setError('')
+    void fetchSettings()
+  }, [fetchSettings])
+
   useEffect(() => {
-    loadSettings()
-  }, [loadSettings])
+    void fetchSettings()
+  }, [fetchSettings])
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
