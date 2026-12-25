@@ -58,7 +58,11 @@ export default function LoginPage() {
 
   return (
     <div className="ix-auth-shell">
-      <div className="ix-container" style={{ paddingTop: 24 }}>
+      <div className="ix-auth-dots" aria-hidden="true" />
+      <div className="ix-auth-glow ix-auth-glow-left" aria-hidden="true" />
+      <div className="ix-auth-glow ix-auth-glow-right" aria-hidden="true" />
+
+      <div className="ix-auth-header">
         <Link className="ix-pub-brand" to="/" aria-label="Intima-X home">
           <BellMotif size="sm" />
           <span>
@@ -73,20 +77,20 @@ export default function LoginPage() {
             <BellMotif size="lg" ringing />
             <h1>
               Smart Notifications.{' '}
-              <span style={{ color: 'var(--ix-blue)' }}>A Calmer You.</span>
+              <span style={{ color: '#0284C7' }}>A Calmer You.</span>
             </h1>
             <p>
               {STRINGS.brand.name} triages incoming alerts by urgency, suppresses
               duplicates, and respects your quiet hours.
             </p>
             <div className="ix-auth-highlights">
-              <Badge variant="critical">Critical bypass</Badge>
-              <Badge variant="suppressed">30m dedupe</Badge>
+              <Badge variant="critical">Critical Bypass</Badge>
+              <Badge variant="suppressed">30m Duplicate Suppression</Badge>
               <Badge variant="delivered">Push, SMS, Email</Badge>
             </div>
           </div>
 
-          <Link to="/" className="ix-btn ix-btn-outline ix-btn-sm">
+          <Link to="/" className="ix-btn ix-btn-outline ix-btn-sm ix-auth-back">
             <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
             Back to home
           </Link>
