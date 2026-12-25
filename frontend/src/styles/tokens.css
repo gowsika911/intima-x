@@ -11,7 +11,25 @@ html, body {
 }
 
 :root {
-  /* Core palette */
+  /* 60-30-10 Landing & Editorial System */
+  --base-bg: #F7FAFF;
+  --base-card: #FFFFFF;
+  --base-muted: #EDF4FF;
+  --nav-glass: rgba(255, 255, 255, 0.88);
+
+  --brand-primary: #0A6CDC;
+  --brand-light: #0A95F0;
+  --brand-deep: #0A1F5C;
+  --brand-tint: #E4F1FF;
+
+  --ink-dark: #0A1F5C;
+  --ink-mid: #334E7D;
+  --ink-muted: #5B739E;
+
+  --accent: #059669;
+  --accent-soft: #ECFDF5;
+
+  /* Core palette (Workspace & UI primitives) */
   --ix-navy: #0A1F5C;
   --ix-text-soft: #4A6492;
   --ix-blue: #0A6CDC;
