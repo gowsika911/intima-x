@@ -6,6 +6,7 @@
 html, body {
   margin: 0;
   padding: 0;
+  background: #F3F8FF;
   font-family: var(--ix-font-sans);
   -webkit-font-smoothing: antialiased;
 }
