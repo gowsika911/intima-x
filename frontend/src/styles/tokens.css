@@ -1,0 +1,82 @@
+/* Intima-X Design System Tokens — 8px spacing grid, sky-blue glassmorphism */
+:root {
+  /* Core palette */
+  --ix-navy: #0A1F5C;
+  --ix-text-soft: #4A6492;
+  --ix-blue: #0A6CDC;
+  --ix-blue-hover: #0859B8;
+  --ix-sky: #0A95F0;
+
+  /* Background gradient */
+  --ix-bg-top: #E9F3FF;
+  --ix-bg-mid: #CFE4FF;
+  --ix-bg-bottom: #A9CDFB;
+  --ix-bg-gradient: linear-gradient(160deg, #E9F3FF 0%, #CFE4FF 52%, #A9CDFB 100%);
+
+  /* Glass surfaces */
+  --ix-glass-bg: rgba(255, 255, 255, 0.42);
+  --ix-glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --ix-glass-border: 1px solid rgba(255, 255, 255, 0.75);
+  --ix-glass-blur: blur(20px) saturate(170%);
+  --ix-shadow-glass: 0 16px 40px rgba(10, 31, 92, 0.08), 0 2px 8px rgba(10, 108, 220, 0.06);
+  --ix-shadow-sm: 0 4px 16px rgba(10, 31, 92, 0.06);
+
+  /* Semantic urgency & status */
+  --ix-critical: #DC2626;
+  --ix-high: #D97706;
+  --ix-normal: #0284C7;
+  --ix-low: #64748B;
+  --ix-delivered: #059669;
+  --ix-held: #D97706;
+  --ix-suppressed: #7C3AED;
+  --ix-failed: #DC2626;
+
+  /* Radii */
+  --ix-radius-card: 20px;
+  --ix-radius-input: 14px;
+  --ix-radius-pill: 999px;
+
+  /* Strict 8px spacing scale */
+  --ix-space-4: 4px;
+  --ix-space-8: 8px;
+  --ix-space-16: 16px;
+  --ix-space-24: 24px;
+  --ix-space-32: 32px;
+  --ix-space-48: 48px;
+  --ix-space-64: 64px;
+
+  /* Typography */
+  --ix-font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ix-text-12: 12px;
+  --ix-text-14: 14px;
+  --ix-text-16: 16px;
+  --ix-text-20: 20px;
+  --ix-text-24: 24px;
+  --ix-text-32: 32px;
+  --ix-text-48: 48px;
+
+  /* Control heights */
+  --ix-input-height: 48px;
+  --ix-button-height: 44px;
+  --ix-button-height-lg: 48px;
+
+  /* Layout */
+  --ix-max-width: 1240px;
+  --ix-gutter-mobile: 24px;
+  --ix-gutter-tablet: 32px;
+  --ix-gutter-desktop: 48px;
+
+  /* Motion */
+  --ix-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ix-duration-fast: 150ms;
+  --ix-duration-base: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
