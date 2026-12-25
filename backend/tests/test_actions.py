@@ -1,7 +1,6 @@
-from fastapi.testclient import TestClient
-
 from app.config import Settings
 from app.main import create_app
+from fastapi.testclient import TestClient
 
 
 def test_acknowledgement_feedback_and_retry_are_account_scoped(tmp_path):
@@ -9,7 +8,8 @@ def test_acknowledgement_feedback_and_retry_are_account_scoped(tmp_path):
         jwt_secret_key="test-secret-key-with-more-than-24-chars",
         database_url=f"sqlite:///{tmp_path / 'actions.db'}",
     )
-    client = TestClient(create_app(settings=settings, database_url=settings.database_url, create_schema=True))
+    app = create_app(settings=settings, database_url=settings.database_url, create_schema=True)
+    client = TestClient(app)
     first = client.post("/auth/register", json={
         "email": "actions@example.com", "password": "StrongPass123!",
     }).json()

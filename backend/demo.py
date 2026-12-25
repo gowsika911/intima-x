@@ -24,12 +24,19 @@ print("request :", json.dumps(body))
 response = send("student1", body["text"])
 print(f"response: {response.status_code} Created")
 data = response.json()
-print(json.dumps({k: data[k] for k in ("id", "urgency", "matched_rule", "needs_ml", "status", "delivered_via")}, indent=2))
+keys = ("id", "urgency", "matched_rule", "needs_ml", "status", "delivered_via")
+print(json.dumps({k: data[k] for k in keys}, indent=2))
 
 section("2_urgency_classification")
 print(f"{'urgency':<9}{'rule':<17}{'alert text'}")
-for text in ["Server down in production", "Avasaram: lab venue maaridichu", "Exam hall ticket released",
-             "Assignment due today at 5 PM", "Weekend sale: 50% discount", "Library will open at 9"]:
+for text in [
+    "Server down in production",
+    "Avasaram: lab venue maaridichu",
+    "Exam hall ticket released",
+    "Assignment due today at 5 PM",
+    "Weekend sale: 50% discount",
+    "Library will open at 9",
+]:
     alert = send("student2", text).json()
     rule = alert["matched_rule"] or "none (needs ML)"
     print(f"{alert['urgency']:<9}{rule:<17}{text[:30]}")
@@ -41,7 +48,11 @@ texts = ["Reminder: Data Structures assignment is due today at 5 PM",
          "Bus route changed for Sulur"]
 for text in texts:
     alert = send("student3", text).json()
-    detail = f"duplicate_of={alert['duplicate_of']} ({alert['dedupe_kind']})" if alert["duplicate_of"] else ""
+    detail = (
+        f"duplicate_of={alert['duplicate_of']} ({alert['dedupe_kind']})"
+        if alert["duplicate_of"]
+        else ""
+    )
     print(f"#{alert['id']:<3}{alert['status']:<11}{detail}")
     print(f"    {text[:52]}")
 

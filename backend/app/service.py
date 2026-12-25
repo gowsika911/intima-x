@@ -26,11 +26,19 @@ def process_alert(db: Database, user_id: str, source: str, text: str, now: datet
     if duplicate:
         original_id, kind, _ = duplicate
         db.update_alert(alert_id, status="suppressed", duplicate_of=original_id, dedupe_kind=kind)
-    elif classification.urgency != "critical" and is_quiet(now, user["quiet_start"], user["quiet_end"]):
+    elif classification.urgency != "critical" and is_quiet(
+        now, user["quiet_start"], user["quiet_end"]
+    ):
         db.update_alert(alert_id, status="held")
     else:
-        deliver(db, db.get_alert(alert_id), now)
-    return db.get_alert(alert_id)
+        created = db.get_alert(alert_id)
+        if created is None:
+            raise RuntimeError(f"Alert {alert_id} not found after insert")
+        deliver(db, created, now)
+    result = db.get_alert(alert_id)
+    if result is None:
+        raise RuntimeError(f"Alert {alert_id} not found after processing")
+    return result
 
 
 def release_held(db: Database, user_id: str, now: datetime) -> list[dict]:
@@ -41,5 +49,7 @@ def release_held(db: Database, user_id: str, now: datetime) -> list[dict]:
     released = []
     for alert in db.held_alerts(user_id):
         deliver(db, alert, now)
-        released.append(db.get_alert(alert["id"]))
+        updated = db.get_alert(alert["id"])
+        if updated is not None:
+            released.append(updated)
     return released

@@ -103,7 +103,10 @@ def _ollama_classify(text: str, examples: list[dict] | None = None) -> str | Non
         urgency = parsed.get("urgency") if isinstance(parsed, dict) else None
         return urgency if urgency in VALID_URGENCIES else None
     except (httpx.HTTPError, ValueError, TypeError, KeyError):
-        logger.warning("Ollama classification unavailable; retaining conservative fallback.", exc_info=True)
+        logger.warning(
+            "Ollama classification unavailable; retaining conservative fallback.",
+            exc_info=True,
+        )
         return None
 
 

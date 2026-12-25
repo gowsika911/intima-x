@@ -1,7 +1,6 @@
 import pytest
-from fastapi.testclient import TestClient
-
 from app.main import create_app
+from fastapi.testclient import TestClient
 
 DAY = "2026-12-12T14:00:00"
 NIGHT = "2026-12-12T23:30:00"
@@ -48,11 +47,16 @@ def test_tc6_push_failure_falls_back_to_sms(client):
     body = post(client, "Exam hall ticket released", simulate_failures=["push"]).json()
     assert body["status"] == "delivered" and body["delivered_via"] == "sms"
     attempts = client.get(f"/alerts/{body['id']}/attempts").json()
-    assert [(a["channel"], a["status"]) for a in attempts] == [("push", "failed"), ("sms", "delivered")]
+    assert [(a["channel"], a["status"]) for a in attempts] == [
+        ("push", "failed"),
+        ("sms", "delivered"),
+    ]
 
 
 def test_all_channels_failing_marks_alert_failed(client):
-    body = post(client, "Exam hall ticket released", simulate_failures=["push", "sms", "email"]).json()
+    body = post(
+        client, "Exam hall ticket released", simulate_failures=["push", "sms", "email"]
+    ).json()
     assert body["status"] == "failed"
 
 

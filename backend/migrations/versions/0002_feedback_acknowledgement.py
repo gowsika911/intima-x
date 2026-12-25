@@ -3,8 +3,8 @@
 Revision ID: 0002_feedback_acknowledgement
 Revises: 0001_initial_schema
 """
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "0002_feedback_acknowledgement"
 down_revision = "0001_initial_schema"
@@ -17,8 +17,18 @@ def upgrade():
     op.create_table(
         "alert_feedback",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("alert_id", sa.Integer(), sa.ForeignKey("alerts.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.String(64), sa.ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "alert_id",
+            sa.Integer(),
+            sa.ForeignKey("alerts.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "user_id",
+            sa.String(64),
+            sa.ForeignKey("users.user_id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("predicted_urgency", sa.String(16), nullable=False),
         sa.Column("corrected_urgency", sa.String(16), nullable=False),
         sa.Column("comment", sa.String(500), nullable=True),

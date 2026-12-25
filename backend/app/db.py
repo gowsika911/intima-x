@@ -4,7 +4,16 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import (
-    Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, create_engine, func, select,
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    create_engine,
+    func,
+    select,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -29,7 +38,9 @@ class User(Base):
 class Alert(Base):
     __tablename__ = "alerts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE"), index=True
+    )
     source: Mapped[str] = mapped_column(String(100))
     text: Mapped[str] = mapped_column(Text)
     fingerprint: Mapped[str] = mapped_column(String(64), index=True)
@@ -59,7 +70,9 @@ class AlertFeedback(Base):
     __tablename__ = "alert_feedback"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     alert_id: Mapped[int] = mapped_column(ForeignKey("alerts.id", ondelete="CASCADE"), index=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE"), index=True
+    )
     predicted_urgency: Mapped[str] = mapped_column(String(16))
     corrected_urgency: Mapped[str] = mapped_column(String(16))
     comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -176,7 +189,10 @@ class Database:
             rows = session.scalars(select(Alert).where(
                 Alert.user_id == user_id, Alert.received_at >= since, Alert.status != "suppressed"
             ).order_by(Alert.id)).all()
-            return [{"id": row.id, "text": row.text, "fingerprint": row.fingerprint} for row in rows]
+            return [
+                {"id": row.id, "text": row.text, "fingerprint": row.fingerprint}
+                for row in rows
+            ]
 
     def held_alerts(self, user_id: str) -> list[dict]:
         with self._session() as session:
@@ -185,7 +201,9 @@ class Database:
             ).order_by(Alert.id)).all()
             return [_alert_dict(row) for row in rows]
 
-    def add_attempt(self, alert_id: int, channel: str, status: str, error: str | None, at: str) -> None:
+    def add_attempt(
+        self, alert_id: int, channel: str, status: str, error: str | None, at: str
+    ) -> None:
         with self._session() as session:
             session.add(DeliveryAttempt(
                 alert_id=alert_id, channel=channel, status=status, error=error,
@@ -203,7 +221,9 @@ class Database:
 
     def acknowledge_alert(self, alert_id: int, user_id: str, at: datetime) -> dict | None:
         with self._session() as session:
-            alert = session.scalar(select(Alert).where(Alert.id == alert_id, Alert.user_id == user_id))
+            alert = session.scalar(
+                select(Alert).where(Alert.id == alert_id, Alert.user_id == user_id)
+            )
             if alert is None:
                 return None
             if alert.acknowledged_at is None:
@@ -218,9 +238,14 @@ class Database:
                                  corrected_urgency=corrected, comment=comment, created_at=at)
             session.add(item)
             session.flush()
-            return {"id": item.id, "alert_id": item.alert_id, "predicted_urgency": item.predicted_urgency,
-                    "corrected_urgency": item.corrected_urgency, "comment": item.comment,
-                    "created_at": item.created_at.isoformat()}
+            return {
+                "id": item.id,
+                "alert_id": item.alert_id,
+                "predicted_urgency": item.predicted_urgency,
+                "corrected_urgency": item.corrected_urgency,
+                "comment": item.comment,
+                "created_at": item.created_at.isoformat(),
+            }
 
     def feedback_examples(self, user_id: str, limit: int = 30) -> list[dict]:
         with self._session() as session:
@@ -270,7 +295,8 @@ class Database:
             rows = session.execute(
                 select(DeliveryAttempt, Alert).join(Alert, DeliveryAttempt.alert_id == Alert.id)
                 .where(Alert.user_id == user_id)
-                .order_by(DeliveryAttempt.attempted_at.desc(), DeliveryAttempt.id.desc()).limit(limit)
+                .order_by(DeliveryAttempt.attempted_at.desc(), DeliveryAttempt.id.desc())
+                .limit(limit)
             ).all()
             return [{"channel": attempt.channel, "status": attempt.status, "error": attempt.error,
                      "attempted_at": attempt.attempted_at.isoformat(), "alert": _alert_dict(alert)}

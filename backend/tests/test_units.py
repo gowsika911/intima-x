@@ -7,7 +7,11 @@ from app.quiet_hours import is_quiet
 
 def test_critical_rule():
     result = classify("Server down in production")
-    assert (result.urgency, result.matched_rule, result.needs_ml) == ("critical", "server down", False)
+    assert (result.urgency, result.matched_rule, result.needs_ml) == (
+        "critical",
+        "server down",
+        False,
+    )
 
 
 def test_tanglish_critical_rule():
@@ -29,11 +33,16 @@ def test_unmatched_alert_needs_ml(monkeypatch):
 
 
 def test_exact_and_near_duplicate():
-    recent = [{"id": 1, "text": "Assignment due today at 5 PM", "fingerprint": fingerprint("Assignment due today at 5 PM")}]
-    assert find_duplicate("assignment DUE today at 5 pm!", recent)[:2] == (1, "exact")
+    text = "Assignment due today at 5 PM"
+    recent = [{"id": 1, "text": text, "fingerprint": fingerprint(text)}]
+    exact = find_duplicate("assignment DUE today at 5 pm!", recent)
+    assert exact is not None
+    assert exact[:2] == (1, "exact")
     near = [{"id": 2, "text": "Reminder: Data Structures assignment is due today at 5 PM",
              "fingerprint": "x"}]
-    assert find_duplicate("Reminder: Data Structures assignment due today 5 PM", near)[:2] == (2, "near")
+    near_match = find_duplicate("Reminder: Data Structures assignment due today 5 PM", near)
+    assert near_match is not None
+    assert near_match[:2] == (2, "near")
 
 
 def test_different_alerts_are_not_duplicates():

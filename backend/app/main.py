@@ -1,10 +1,12 @@
 import hmac
 from datetime import datetime
+from typing import Annotated
 from uuid import uuid4
 
 import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -62,14 +64,21 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     app = FastAPI(title="Intima-X API", version="1.1.0")
     app.state.db = db
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    def _rate_limit_handler(request: Request, exc: Exception) -> Response:
+        if isinstance(exc, RateLimitExceeded):
+            return _rate_limit_exceeded_handler(request, exc)
+        return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429)
+
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
     app.add_middleware(
         CORSMiddleware, allow_origins=config.allowed_origins, allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-API-Key"],
     )
 
-    def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> str:
+    def current_user(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    ) -> str:
         if legacy:
             return "test-user"
         if credentials is None:
@@ -113,7 +122,11 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     @limiter.limit("10/minute")
     def login(request: Request, payload: LoginIn):
         user = db.find_user_by_email(str(payload.email))
-        if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
+        if (
+            user is None
+            or not user.is_active
+            or not verify_password(payload.password, user.password_hash)
+        ):
             raise HTTPException(401, "Incorrect email or password")
         return {"access_token": create_access_token(user.user_id, config),
                 "token_type": "bearer", "user": db.user_dict(user)}
@@ -149,7 +162,9 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     @app.get("/alerts")
     def list_alerts(
         urgency: str | None = Query(default=None, pattern="^(critical|high|normal|low)$"),
-        status: str | None = Query(default=None, pattern="^(received|delivered|failed|held|suppressed)$"),
+        status: str | None = Query(
+            default=None, pattern="^(received|delivered|failed|held|suppressed)$"
+        ),
         limit: int = Query(default=100, ge=1, le=200),
         user_id: str = Depends(current_user),
     ):
@@ -199,9 +214,14 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         if alert["status"] != "failed":
             raise HTTPException(409, "Only failed alerts can be retried")
         db.update_alert(alert_id, simulate_failures=[])
-        alert = db.get_alert(alert_id, alert["user_id"])
-        status = deliver(db, alert, datetime.now())
-        return db.get_alert(alert_id, alert["user_id"]) | {"retry_result": status}
+        refreshed = db.get_alert(alert_id, alert["user_id"])
+        if refreshed is None:
+            raise HTTPException(404, "Alert not found")
+        status = deliver(db, refreshed, datetime.now())
+        updated = db.get_alert(alert_id, refreshed["user_id"])
+        if updated is None:
+            raise HTTPException(404, "Alert not found")
+        return updated | {"retry_result": status}
 
     @app.put("/users/me/quiet-hours")
     def set_quiet_hours(payload: QuietHoursIn, user_id: str = Depends(current_user)):

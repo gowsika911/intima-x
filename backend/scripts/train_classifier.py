@@ -10,12 +10,12 @@ import csv
 import json
 from pathlib import Path
 
+import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-import joblib
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "backend" / "data" / "urgency_dataset.csv"
@@ -79,7 +79,7 @@ def main() -> None:
     with (MODEL_DIR / "confusion_matrix.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["actual\\predicted", *LABELS])
-        for label, values in zip(LABELS, matrix.tolist()):
+        for label, values in zip(LABELS, matrix.tolist(), strict=True):
             writer.writerow([label, *values])
 
     print(f"Dataset rows: {len(texts)}")

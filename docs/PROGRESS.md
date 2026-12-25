@@ -1,8 +1,12 @@
 # Intima-X Development Progress
 
-Last updated: 2026-12-20
+Last updated: 2026-12-25
 
-## Implemented in this delivery branch
+## Step 1 Verification Complete
+
+- Verified `ruff check .`, `mypy backend`, `pytest -v` (32 passed), `alembic -c backend/alembic.ini upgrade head` on fresh PostgreSQL (`pgvector/pgvector:pg16`), `backend/scripts/train_classifier.py` (180 synthetic rows, 0.92 test accuracy on 36-row split), and frontend `npm ci`, `npm run lint`, `npm run build`.
+- Verified full manual browser flow (Sign up, Log out/in, Send alert, Acknowledge, Retry, Delivery Log, Quiet Hours) against local FastAPI + PostgreSQL. See [docs/VERIFICATION.md](VERIFICATION.md).
+- `docker compose up --build` for `api` and `web` is blocked in this environment by an `x509: certificate signed by unknown authority` TLS error when pulling `python:3.12-slim`, `node:22-alpine`, and `nginx:1.27-alpine`.
 
 - Phase 4: balanced synthetic English/Tamil/Tanglish urgency dataset, stratified TF-IDF + Logistic Regression training, evaluation artifacts, rule-first ML inference and safe fallback.
 - Phase 5 foundation: optional local Ollama JSON classification after rules/ML, per-user correction storage, and lexical retrieval of reviewed feedback examples as prompt context. This is not vector RAG and does not use pgvector embeddings yet.
