@@ -25,7 +25,7 @@ Last updated: 2026-12-25
 | 4 - ML classifier | Implemented on this branch | GitHub Actions backend tests passed at branch head; local model training and metric review remain pending |
 | 5 - pgvector embeddings + RAG + Feedback UI | Implemented on `phase-5-pgvector-multilingual-rag` | Verified `0003_pgvector_embeddings` on PostgreSQL, 34 pytest tests, ruff, mypy, frontend lint/build, and Feedback modal UI persistence |
 | 6 - Escalation, digest, backoff & adapters | Implemented on `phase-6-escalation-digest-adapters` | Verified `0004_escalation_digest_backoff` on PostgreSQL, 37 pytest tests, ruff, mypy, frontend lint/build, and Settings/Deliveries UI |
-| 7 - Docker + CI | Compose and CI workflow added | GitHub Actions backend tests and frontend lint/build passed at branch head; Docker build/compose verification remains pending |
+| 7 - Held-out evaluation, load test & security | Implemented on `phase-7-evaluation-security-loadtest` | Verified 39 pytest tests, ruff, mypy, 48-row synthetic holdout evaluation (`docs/EVALUATION.md`), CORS/secret hardening, and 100-req HTTP benchmark (`k6` script ready; `k6` CLI not installed locally) |
 | 8 - Final docs/QA | Documentation and manual QA checklist added | Screenshot-based responsive/accessibility review pending |
 
 ## Local verification commands (Windows)

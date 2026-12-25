@@ -1,0 +1,49 @@
+text,urgency,language,source
+"Primary cluster went down after kernel panic",critical,en,synthetic_holdout_v1
+"Confirmed security breach on customer vault API",critical,en,synthetic_holdout_v1
+"Urgent: database replication stopped with data loss",critical,en,synthetic_holdout_v1
+"Emergency outage on core payment switch",critical,en,synthetic_holdout_v1
+"தீ எச்சரிக்கை: data center B-ல் உடனடி வெளியேற்றம்",critical,ta,synthetic_holdout_v1
+"அவசரம்: core API server down ஆகியுள்ளது",critical,ta,synthetic_holdout_v1
+"பாதுகாப்பு மீறல்: admin token கசிவு கண்டறியப்பட்டது",critical,ta,synthetic_holdout_v1
+"முக்கிய சேவை outage: login முழுமையாக நிறுத்தப்பட்டது",critical,ta,synthetic_holdout_v1
+"Avasaram: primary DB node crash aagiduchu",critical,tanglish,synthetic_holdout_v1
+"Core payment service down la irukku, urgent fix venum",critical,tanglish,synthetic_holdout_v1
+"Security breach alert: unknown login prod server la",critical,tanglish,synthetic_holdout_v1
+"Emergency: storage cluster la data loss nadanthirukku",critical,tanglish,synthetic_holdout_v1
+"Semester exam hall ticket download closes tonight",high,en,synthetic_holdout_v1
+"Tuition fee payment due before 5 PM today",high,en,synthetic_holdout_v1
+"Assignment submission deadline extended to 8 PM",high,en,synthetic_holdout_v1
+"Morning shuttle bus route changed due to road work",high,en,synthetic_holdout_v1
+"தேர்வு hall ticket இன்று மாலைக்குள் பதிவிறக்கவும்",high,ta,synthetic_holdout_v1
+"கல்லூரி கட்டணம் செலுத்த இன்று கடைசி நாள்",high,ta,synthetic_holdout_v1
+"ஆய்வக assignment சமர்ப்பிக்க இன்று மாலை deadline",high,ta,synthetic_holdout_v1
+"காலை பேருந்து வழித்தடம் மாற்றப்பட்டுள்ளது",high,ta,synthetic_holdout_v1
+"Exam hall ticket innikku night kulla download pannanum",high,tanglish,synthetic_holdout_v1
+"Hostel fee payment due today evening 6 PM",high,tanglish,synthetic_holdout_v1
+"Lab assignment deadline innikku 5 PM ku mudiyuthu",high,tanglish,synthetic_holdout_v1
+"College bus route changed aagirukku, note pannunga",high,tanglish,synthetic_holdout_v1
+"Main reading hall opens at 8:30 AM tomorrow",normal,en,synthetic_holdout_v1
+"Weekly department sync moved to Conference Room B",normal,en,synthetic_holdout_v1
+"Campus cafeteria menu updated for January",normal,en,synthetic_holdout_v1
+"Guest seminar slides uploaded to the course portal",normal,en,synthetic_holdout_v1
+"நாளை நூலகம் காலை 9 மணிக்கு திறக்கப்படும்",normal,ta,synthetic_holdout_v1
+"வாராந்திர துறை கூட்டம் அறை 204-ல் நடைபெறும்",normal,ta,synthetic_holdout_v1
+"பாடத்திட்ட குறிப்புகள் portal-ல் பதிவேற்றப்பட்டுள்ளன",normal,ta,synthetic_holdout_v1
+"வளாக உணவக நேரம் சற்று மாற்றப்பட்டுள்ளது",normal,ta,synthetic_holdout_v1
+"Nalaikku library 9 AM ku open aagum",normal,tanglish,synthetic_holdout_v1
+"Department meeting tomorrow 11 AM room 102 la",normal,tanglish,synthetic_holdout_v1
+"Class notes ellam student portal la upload panniyachu",normal,tanglish,synthetic_holdout_v1
+"Canteen lunch timing 12:30 PM ku shift pannirukanga",normal,tanglish,synthetic_holdout_v1
+"Annual tech newsletter: AI club highlights",low,en,synthetic_holdout_v1
+"Flash sale: 40% discount on bookstore notebooks",low,en,synthetic_holdout_v1
+"Optional weekend webinar on resume formatting",low,en,synthetic_holdout_v1
+"Promotional coupon code for campus coffee shop",low,en,synthetic_holdout_v1
+"மாதாந்திர செய்திமடல்: புதிய தொழில்நுட்ப கட்டுரைகள்",low,ta,synthetic_holdout_v1
+"புத்தகக் கடையில் சிறப்பு தள்ளுபடி விற்பனை",low,ta,synthetic_holdout_v1
+"வார இறுதி webinar-ல் விருப்பமுள்ளவர்கள் பங்கேற்கலாம்",low,ta,synthetic_holdout_v1
+"சிறப்பு offer: மாணவர் உணவகத்தில் 20% சலுகை",low,ta,synthetic_holdout_v1
+"Campus bookstore la 30% discount sale poguthu",low,tanglish,synthetic_holdout_v1
+"Monthly newsletter mail la anupirukom, check pannunga",low,tanglish,synthetic_holdout_v1
+"Weekend photography webinar optional ah attend pannalam",low,tanglish,synthetic_holdout_v1
+"Coffee shop promotion offer innikku mattum irukku",low,tanglish,synthetic_holdout_v1

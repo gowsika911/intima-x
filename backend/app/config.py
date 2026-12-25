@@ -1,7 +1,14 @@
+import secrets
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_INSECURE_SECRET_MARKERS = {
+    "development-only-change-this-secret",
+    "replace-with-a-random-secret-at-least-32-characters",
+    "change-me",
+}
 
 
 class Settings(BaseSettings):
@@ -11,7 +18,7 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     database_url: str = "sqlite:///./alerts.db"
-    jwt_secret_key: str = Field(default="development-only-change-this-secret", min_length=24)
+    jwt_secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32), min_length=24)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = Field(default=30, ge=1, le=1440)
     ingestion_api_key: str = ""
@@ -45,7 +52,28 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
-        return [v.strip() for v in self.cors_origins.split(",") if v.strip()]
+        return [
+            v.strip()
+            for v in self.cors_origins.split(",")
+            if v.strip() and v.strip() != "*"
+        ]
+
+    @model_validator(mode="after")
+    def _validate_production_security(self) -> "Settings":
+        if self.app_env.lower() == "production":
+            if (
+                self.jwt_secret_key in _INSECURE_SECRET_MARKERS
+                or len(self.jwt_secret_key) < 32
+            ):
+                raise ValueError(
+                    "Production requires a strong JWT_SECRET_KEY (>= 32 random characters)."
+                )
+            raw_origins = [v.strip() for v in self.cors_origins.split(",") if v.strip()]
+            if not raw_origins or "*" in raw_origins:
+                raise ValueError(
+                    "Production requires explicit CORS_ORIGINS without wildcard '*'."
+                )
+        return self
 
 
 @lru_cache
