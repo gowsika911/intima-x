@@ -3,22 +3,20 @@ import { Link } from 'react-router-dom'
 import {
   ArrowDown,
   ArrowRight,
+  BarChart3,
   Bell,
   Check,
   ChevronDown,
-  CreditCard,
   Home,
   Layers,
   Lock,
-  Mail,
-  Phone,
   Shield,
   ShieldCheck,
 } from 'lucide-react'
 import { FeatureReel } from '../components/landing/FeatureReel'
-import { BellMotif, Modal } from '../components/ui'
+import { BellMotif } from '../components/ui'
 import {
-  PRICING_TIERS,
+  EVALUATION_HIGHLIGHTS,
   SECURITY_ROWS,
   USE_CASES_LEFT,
   USE_CASES_RIGHT,
@@ -47,13 +45,9 @@ export default function LandingPage() {
   const [activeSection, setActiveSection] = useState('home')
   const [useCasesOpen, setUseCasesOpen] = useState(false)
   const [openSecurityId, setOpenSecurityId] = useState<string | null>(null)
-  const [yearlyBilling, setYearlyBilling] = useState(false)
   const [sprinkleKey, setSprinkleKey] = useState(0)
-  const [inquiryOpen, setInquiryOpen] = useState(false)
-  const [inquiryOrg, setInquiryOrg] = useState('')
-  const [inquiryNote, setInquiryNote] = useState('')
 
-  const pricingRef = useRef<HTMLElement | null>(null)
+  const evaluationRef = useRef<HTMLElement | null>(null)
   const dropdownRef = useRef<HTMLDivElement | null>(null)
 
   // Scroll-spy for active section + reveal animations
@@ -91,9 +85,9 @@ export default function LandingPage() {
     }
   }, [])
 
-  // One-shot sprinkle burst each time user scrolls into #pricing
+  // One-shot sprinkle burst each time user scrolls into #evaluation
   useEffect(() => {
-    const node = pricingRef.current
+    const node = evaluationRef.current
     if (!node) return
     let armed = true
     const observer = new IntersectionObserver(
@@ -131,12 +125,6 @@ export default function LandingPage() {
       window.removeEventListener('keydown', handleKey)
     }
   }, [useCasesOpen])
-
-  const mailtoHref = `mailto:team@intima-x.example?subject=${encodeURIComponent(
-    `Intima-X Enterprise Inquiry${inquiryOrg ? ` - ${inquiryOrg}` : ''}`,
-  )}&body=${encodeURIComponent(
-    inquiryNote || 'Hello Intima-X team, we would like to discuss Enterprise alert routing.',
-  )}`
 
   return (
     <div className="lp-root">
@@ -179,10 +167,10 @@ export default function LandingPage() {
               Security
             </a>
             <a
-              href="#pricing"
-              className={`lp-nav-link ${activeSection === 'pricing' ? 'active' : ''}`}
+              href="#evaluation"
+              className={`lp-nav-link ${activeSection === 'evaluation' ? 'active' : ''}`}
             >
-              Pricing
+              Evaluation
             </a>
 
             {useCasesOpen && (
@@ -407,12 +395,12 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 5. Pricing Section + One-Shot Sprinkle Burst */}
+        {/* 5. Measured Evaluation Section + One-Shot Sprinkle Burst */}
         <section
           className="lp-section pricing-section lp-reveal"
-          id="pricing"
+          id="evaluation"
           data-spy
-          ref={pricingRef}
+          ref={evaluationRef}
         >
           {sprinkleKey > 0 && (
             <div className="sprinkle-layer" key={sprinkleKey} aria-hidden="true">
@@ -432,89 +420,44 @@ export default function LandingPage() {
 
           <div className="lp-section-container">
             <div className="pricing-header">
-              <h2>Simple workspace plans</h2>
+              <h2>Measured evaluation</h2>
               <p>
-                Run the full Starter stack locally with simulated channels, or configure
-                live SMTP, Web Push, and Telegram adapters.
+                Real numbers from the Phase 7 evaluation scripts and local concurrency
+                benchmark. Synthetic datasets are labeled explicitly.
               </p>
-
-              <div className="billing-toggle" role="group" aria-label="Billing period">
-                <button
-                  type="button"
-                  className={!yearlyBilling ? 'active' : ''}
-                  aria-pressed={!yearlyBilling}
-                  onClick={() => setYearlyBilling(false)}
-                >
-                  Monthly
-                </button>
-                <button
-                  type="button"
-                  className={yearlyBilling ? 'active' : ''}
-                  aria-pressed={yearlyBilling}
-                  onClick={() => setYearlyBilling(true)}
-                >
-                  Yearly
-                </button>
-              </div>
             </div>
 
             <div className="pricing-grid">
-              {PRICING_TIERS.map((tier) => (
+              {EVALUATION_HIGHLIGHTS.map((item) => (
                 <article
-                  key={tier.id}
-                  className={`pricing-card ${tier.highlighted ? 'highlighted' : ''}`}
+                  key={item.id}
+                  className={`pricing-card ${item.highlighted ? 'highlighted' : ''}`}
                 >
                   <div>
-                    <h3 style={{ margin: 0, color: 'var(--ink-dark)', fontSize: 18 }}>
-                      {tier.name}
-                    </h3>
-                    <div className="pricing-price">
-                      {yearlyBilling ? tier.yearlyPrice : tier.monthlyPrice}
-                    </div>
+                    <span className="reel-kicker">{item.kicker}</span>
+                    <div className="pricing-price">{item.metric}</div>
                     <small style={{ color: 'var(--ink-muted)', display: 'block', marginBottom: 12 }}>
-                      {tier.period}
+                      {item.caption}
                     </small>
                     <p style={{ margin: '0 0 20px', color: 'var(--ink-mid)', fontSize: 14, lineHeight: 1.55 }}>
-                      {tier.description}
+                      {item.description}
                     </p>
                     <ul className="pricing-features">
-                      {tier.features.map((feat) => (
-                        <li key={feat}>
+                      {item.points.map((pt) => (
+                        <li key={pt}>
                           <Check size={16} strokeWidth={2} color="var(--accent)" aria-hidden="true" />
-                          <span>{feat}</span>
+                          <span>{pt}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  {tier.id === 'enterprise' ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <div className="enterprise-contacts">
-                        <a href="mailto:team@intima-x.example">
-                          <Mail size={14} strokeWidth={2} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                          team@intima-x.example
-                        </a>
-                        <a href="tel:+914222400100">
-                          <Phone size={14} strokeWidth={2} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                          +91 422 240 0100
-                        </a>
-                      </div>
-                      <button
-                        type="button"
-                        className="lp-btn-ghost"
-                        onClick={() => setInquiryOpen(true)}
-                      >
-                        {tier.ctaLabel}
-                      </button>
-                    </div>
-                  ) : (
-                    <Link
-                      to="/signup"
-                      className={tier.highlighted ? 'lp-btn-primary' : 'lp-btn-ghost'}
-                    >
-                      {tier.ctaLabel}
-                    </Link>
-                  )}
+                  <Link
+                    to="/signup"
+                    className={item.highlighted ? 'lp-btn-primary' : 'lp-btn-ghost'}
+                  >
+                    Open workspace
+                  </Link>
                 </article>
               ))}
             </div>
@@ -547,53 +490,11 @@ export default function LandingPage() {
           <Shield size={18} strokeWidth={2} />
           <span>Security</span>
         </a>
-        <a href="#pricing" className={activeSection === 'pricing' ? 'active' : ''}>
-          <CreditCard size={18} strokeWidth={2} />
-          <span>Pricing</span>
+        <a href="#evaluation" className={activeSection === 'evaluation' ? 'active' : ''}>
+          <BarChart3 size={18} strokeWidth={2} />
+          <span>Metrics</span>
         </a>
       </nav>
-
-      {/* Enterprise Inquiry Modal */}
-      <Modal
-        open={inquiryOpen}
-        title="Enterprise inquiry"
-        onClose={() => setInquiryOpen(false)}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="ix-field">
-            <label className="ix-label" htmlFor="ent-org">
-              Organization or campus name
-            </label>
-            <input
-              id="ent-org"
-              className="ix-input"
-              value={inquiryOrg}
-              onChange={(event) => setInquiryOrg(event.target.value)}
-              placeholder="Department or team name"
-            />
-          </div>
-          <div className="ix-field">
-            <label className="ix-label" htmlFor="ent-note">
-              Routing requirements
-            </label>
-            <textarea
-              id="ent-note"
-              className="ix-textarea"
-              value={inquiryNote}
-              onChange={(event) => setInquiryNote(event.target.value)}
-              placeholder="Describe expected alert volume and channels"
-            />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-            <button type="button" className="lp-btn-ghost" onClick={() => setInquiryOpen(false)}>
-              Cancel
-            </button>
-            <a href={mailtoHref} className="lp-btn-primary" onClick={() => setInquiryOpen(false)}>
-              Open email draft
-            </a>
-          </div>
-        </div>
-      </Modal>
     </div>
   )
 }

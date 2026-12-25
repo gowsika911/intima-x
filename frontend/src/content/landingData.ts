@@ -22,16 +22,14 @@ export type SecurityRow = {
   summary: string
 }
 
-export type PricingTier = {
+export type EvaluationHighlight = {
   id: string
-  name: string
-  monthlyPrice: string
-  yearlyPrice: string
-  period: string
+  kicker: string
+  metric: string
+  caption: string
   description: string
   highlighted?: boolean
-  ctaLabel: string
-  features: string[]
+  points: string[]
 }
 
 export const USE_CASES_LEFT: UseCaseItem[] = [
@@ -56,7 +54,7 @@ export const USE_CASES_RIGHT: UseCaseItem[] = [
   {
     title: 'Multi-Channel Escalation',
     description: 'Fall back from Push to SMS and Email automatically when alerts stay unacknowledged.',
-    href: '#pricing',
+    href: '#evaluation',
   },
 ]
 
@@ -154,51 +152,45 @@ export const SECURITY_ROWS: SecurityRow[] = [
   },
 ]
 
-export const PRICING_TIERS: PricingTier[] = [
+export const EVALUATION_HIGHLIGHTS: EvaluationHighlight[] = [
   {
-    id: 'starter',
-    name: 'Starter',
-    monthlyPrice: '$0',
-    yearlyPrice: '$0',
-    period: 'for local & student labs',
-    description: 'Full local FastAPI + PostgreSQL + pgvector stack with simulated delivery channels.',
-    ctaLabel: 'Start free',
-    features: [
-      'Rule + TF-IDF multilingual classifier',
-      'Exact & pgvector duplicate suppression',
-      'Quiet hours & daily digest queue',
-      'Simulated Push, SMS, and Email adapters',
+    id: 'triage',
+    kicker: 'HELD-OUT CLASSIFICATION',
+    metric: '85.4%',
+    caption: 'ML accuracy on 48 synthetic holdout rows',
+    description:
+      'Evaluated on a separate English, Tamil, and Tanglish test set with zero overlap against the 180-row training corpus.',
+    points: [
+      'Rules-only baseline: 83.3% accuracy',
+      'Hybrid rules + ML: 83.3% accuracy',
+      'Safe Normal fallback if models time out',
     ],
   },
   {
-    id: 'pro',
-    name: 'Pro',
-    monthlyPrice: '$19',
-    yearlyPrice: '$15',
-    period: 'per workspace / month',
-    description: 'Live SMTP, Web Push, and Telegram adapters with configurable escalation timers.',
+    id: 'noise',
+    kicker: 'NOISE REDUCTION & ROUTING',
+    metric: '42.9%',
+    caption: 'Noise reduced in 7-alert pipeline test',
+    description:
+      'Exact SHA-256 fingerprints, 384-d pgvector deduplication, quiet hours, and low-priority daily digests filter routine noise.',
     highlighted: true,
-    ctaLabel: 'Open workspace',
-    features: [
-      'Everything in Starter',
-      'Live SMTP, Web Push & Telegram delivery',
-      'Acknowledgement-based escalation timers',
-      'pgvector feedback RAG with Ollama',
+    points: [
+      '30-minute semantic dedupe window',
+      'Critical alerts bypass quiet hours',
+      'Push -> SMS -> Email fallback & timers',
     ],
   },
   {
-    id: 'enterprise',
-    name: 'Enterprise',
-    monthlyPrice: 'Custom',
-    yearlyPrice: 'Custom',
-    period: 'for campus & operations teams',
-    description: 'Dedicated PostgreSQL cluster, custom SLA routing rules, and direct engineering support.',
-    ctaLabel: 'Contact team',
-    features: [
-      'Custom ingestion rate limits & API keys',
-      'Dedicated pgvector index & model tuning',
-      'Audit logs & security review package',
-      'Direct email and phone onboarding',
+    id: 'throughput',
+    kicker: 'CONCURRENT BENCHMARK',
+    metric: '0 / 100',
+    caption: 'Failed requests at 15.39 req/s',
+    description:
+      'Measured locally across 100 concurrent POST /alerts requests against FastAPI and PostgreSQL 16 with pgvector.',
+    points: [
+      'Median latency: 312.7 ms',
+      'Simulated adapters active by default',
+      'Optional SMTP, Web Push, and Telegram',
     ],
   },
 ]
