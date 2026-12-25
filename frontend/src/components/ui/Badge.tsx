@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { STRINGS } from '../../content/strings'
 
 export type BadgeVariant =
+  | 'received'
   | 'critical'
   | 'high'
   | 'normal'

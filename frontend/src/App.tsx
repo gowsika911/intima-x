@@ -8,6 +8,7 @@ import SendAlertPage from './pages/SendAlertPage'
 import AlertsPage from './pages/AlertsPage'
 import DeliveriesPage from './pages/DeliveriesPage'
 import SettingsPage from './pages/SettingsPage'
+import NotFoundPage from './pages/NotFoundPage'
 import { hasAccessToken } from './lib/api'
 
 function ProtectedWorkspace() {
@@ -28,7 +29,7 @@ export default function App() {
           <Route path="deliveries" element={<DeliveriesPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   )

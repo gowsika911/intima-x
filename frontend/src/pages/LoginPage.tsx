@@ -1,63 +1,192 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { login, saveAccessToken } from '../lib/api'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import {
+  BellMotif,
+  Button,
+  Card,
+  Input,
+  PasswordInput,
+  Toast,
+} from '../components/ui'
+import { STRINGS } from '../content/strings'
+import { hasAccessToken, login, saveAccessToken } from '../lib/api'
+import { useDocumentMeta } from '../lib/useDocumentMeta'
 
 export default function LoginPage() {
+  useDocumentMeta(
+    'Log in | Intima-X',
+    'Sign in to your Intima-X workspace to manage alert urgency, quiet hours, and delivery logs.',
+  )
+
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [hasError, setHasError] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
+  const [showForgotNote, setShowForgotNote] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  if (hasAccessToken()) {
+    return <Navigate to="/app" replace />
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setMessage('')
-    setHasError(false)
-    setIsLoading(true)
-
+    setErrorMessage('')
+    if (!email.trim() || !password) {
+      setErrorMessage('Enter both your email address and password.')
+      return
+    }
+    setSubmitting(true)
     try {
       const result = await login(email.trim(), password)
       saveAccessToken(result.access_token)
-      setMessage(`Welcome back, ${result.user.email}. Your sign-in was successful.`)
       navigate('/app', { replace: true })
     } catch (error) {
-      setHasError(true)
-      setMessage(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to sign in. Check your credentials and try again.',
+      )
     } finally {
-      setIsLoading(false)
+      setSubmitting(false)
     }
   }
 
   return (
-    <main className="auth-shell">
-      <div className="auth-backdrop auth-backdrop-one" />
-      <div className="auth-backdrop auth-backdrop-two" />
-      <Link className="brand auth-brand" to="/"><span className="brand-mark brand-mark-small"><span className="mini-bell">⌁</span></span><span>intima<span className="brand-accent">-x</span></span></Link>
-      <div className="auth-layout">
-        <section className="auth-intro">
-          <div className="eyebrow"><span className="eyebrow-pulse" /> YOUR ALERTS, IN CONTROL</div>
-          <h1>Welcome<br /><span>back.</span></h1>
-          <p>Sign in to manage your notifications, review delivery activity and stay in control of what reaches you.</p>
-          <div className="auth-note"><span>✦</span><div><strong>One place for every priority</strong><small>Your alert workspace is just a sign-in away.</small></div></div>
-        </section>
-        <section className="auth-card">
-          <div className="auth-card-heading"><span className="auth-kicker">YOUR WORKSPACE</span><h2>Sign in</h2><p>Enter your details to continue.</p></div>
-          <form onSubmit={handleSubmit}>
-            <label htmlFor="login-email">Email address</label>
-            <input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            <div className="password-label"><label htmlFor="login-password">Password</label><button className="text-button" type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
-            <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} />
-            {message && <p className="form-message" role="status" aria-live="polite" data-error={hasError}>{message}</p>}
-            <button className="button button-primary auth-submit" type="submit" disabled={isLoading}>{isLoading ? 'Signing in…' : 'Continue'} {!isLoading && <span aria-hidden="true">→</span>}</button>
+    <div className="ix-auth-shell">
+      <aside className="ix-auth-aside">
+        <Link className="ix-pub-brand" to="/" aria-label="Intima-X home">
+          <BellMotif size="sm" />
+          <span>
+            intima<b>-x</b>
+          </span>
+        </Link>
+
+        <div className="ix-auth-aside-center">
+          <BellMotif size="lg" ringing />
+          <h1>{STRINGS.brand.tagline}</h1>
+          <p>
+            Review incoming alert urgency, inspect delivery fallback attempts, and keep
+            quiet hours aligned with your schedule.
+          </p>
+        </div>
+
+        <Link to="/" className="ix-btn ix-btn-ghost ix-btn-sm" style={{ alignSelf: 'flex-start' }}>
+          <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+          Back to home
+        </Link>
+      </aside>
+
+      <main className="ix-auth-main">
+        <Card strong className="ix-auth-card">
+          <div style={{ marginBottom: 24 }}>
+            <span className="ix-kicker">Workspace access</span>
+            <h2
+              style={{
+                margin: '8px 0 8px',
+                color: 'var(--ix-navy)',
+                fontSize: 24,
+              }}
+            >
+              Log in
+            </h2>
+            <p style={{ margin: 0, color: 'var(--ix-text-soft)', fontSize: 14 }}>
+              Enter your email and password to open your alert workspace.
+            </p>
+          </div>
+
+          <form className="ix-auth-form" onSubmit={handleSubmit} noValidate>
+            <Input
+              label="Email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+
+            <PasswordInput
+              label="Password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+
+            <div className="ix-auth-row">
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  color: 'var(--ix-navy)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(event) => setRememberMe(event.target.checked)}
+                />
+                <span>Remember me</span>
+              </label>
+
+              <button
+                type="button"
+                className="ix-btn ix-btn-ghost ix-btn-sm"
+                onClick={() => setShowForgotNote((prev) => !prev)}
+              >
+                Forgot password
+              </button>
+            </div>
+
+            {showForgotNote && (
+              <p className="ix-field-hint" role="status">
+                Password reset email is not enabled in local development. Contact your
+                workspace administrator or create a new account.
+              </p>
+            )}
+
+            {errorMessage && <Toast kind="error" message={errorMessage} />}
+
+            <Button type="submit" size="lg" fullWidth loading={submitting}>
+              {submitting ? 'Logging in' : 'Login'}
+              {!submitting && <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />}
+            </Button>
+
+            <div className="ix-oauth-grid">
+              <Button variant="outline" disabled title="OAuth sign-in is not configured in this build">
+                Google
+              </Button>
+              <Button variant="outline" disabled title="OAuth sign-in is not configured in this build">
+                GitHub
+              </Button>
+            </div>
+            <p className="ix-field-hint" style={{ margin: 0, textAlign: 'center' }}>
+              Google and GitHub sign-in are disabled because OAuth is not configured.
+            </p>
           </form>
-          <p className="auth-switch">New to Intima-X? <Link to="/signup">Create an account</Link></p>
-          <button className="back-home" type="button" onClick={() => navigate('/')}>← Back to home</button>
-        </section>
-      </div>
-      <div className="auth-footer">Secure access to your notification workspace</div>
-    </main>
+
+          <p
+            style={{
+              margin: '24px 0 0',
+              textAlign: 'center',
+              color: 'var(--ix-text-soft)',
+              fontSize: 14,
+            }}
+          >
+            Need an account?{' '}
+            <Link to="/signup" style={{ color: 'var(--ix-blue)', fontWeight: 600 }}>
+              Create account
+            </Link>
+          </p>
+        </Card>
+      </main>
+    </div>
   )
 }

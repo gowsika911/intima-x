@@ -316,6 +316,7 @@
 }
 
 .ix-badge-normal,
+.ix-badge-received,
 .ix-badge-digest_pending {
   color: #0369A1;
   background: rgba(2, 132, 199, 0.12);
