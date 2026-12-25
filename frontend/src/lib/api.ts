@@ -77,7 +77,14 @@ export function getAlerts(filters: { urgency?: string; status?: string; limit?: 
 }
 export function getDeliveryAttempts(alertId: number): Promise<Omit<DeliveryAttempt, 'alert'>[]> { return apiRequest<Omit<DeliveryAttempt, 'alert'>[]>('/alerts/' + alertId + '/attempts') }
 export function getDeliveries(limit = 200): Promise<DeliveryAttempt[]> { return apiRequest<DeliveryAttempt[]>('/deliveries?limit=' + limit) }
-export function createAlert(payload: { source: string; text: string }): Promise<AlertRecord> { return apiRequest<AlertRecord>('/alerts', { method: 'POST', body: JSON.stringify(payload) }) }
+export function createAlert(payload: {
+  source: string
+  text: string
+  received_at?: string
+  simulate_failures?: string[]
+}): Promise<AlertRecord> {
+  return apiRequest<AlertRecord>('/alerts', { method: 'POST', body: JSON.stringify(payload) })
+}
 export function acknowledgeAlert(alertId: number): Promise<AlertRecord> { return apiRequest<AlertRecord>('/alerts/' + alertId + '/acknowledge', { method: 'POST' }) }
 export function retryAlert(alertId: number): Promise<AlertRecord & { retry_result: string }> {
   return apiRequest<AlertRecord & { retry_result: string }>('/alerts/' + alertId + '/retry', { method: 'POST' })

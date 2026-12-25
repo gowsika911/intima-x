@@ -1,4 +1,13 @@
 /* Intima-X Design System Tokens — 8px spacing grid, sky-blue glassmorphism */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
 :root {
   /* Core palette */
   --ix-navy: #0A1F5C;

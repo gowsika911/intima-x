@@ -1,5 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+  Switch,
+  Toast,
+} from '../components/ui'
+import { STRINGS } from '../content/strings'
 import {
   getChannels,
   getProfile,
@@ -8,21 +21,39 @@ import {
   type ChannelStatus,
   type UserProfile,
 } from '../lib/api'
+import { useDocumentMeta } from '../lib/useDocumentMeta'
+
+const TIMEZONES = [
+  { value: 'Asia/Kolkata', label: 'Asia/Kolkata (IST, UTC+05:30)' },
+  { value: 'UTC', label: 'UTC (Coordinated Universal Time)' },
+  { value: 'America/New_York', label: 'America/New_York (ET)' },
+  { value: 'Europe/London', label: 'Europe/London (GMT/BST)' },
+]
 
 export default function SettingsPage() {
+  useDocumentMeta(
+    'Settings | Intima-X',
+    'Configure quiet hours, time zone, escalation delay, daily digest, and inspect active delivery channels.',
+  )
+
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [channels, setChannels] = useState<ChannelStatus[]>([])
   const [start, setStart] = useState('22:00')
   const [end, setEnd] = useState('07:00')
+  const [timezone, setTimezone] = useState(
+    () => localStorage.getItem('intima_x_timezone') || 'Asia/Kolkata',
+  )
   const [digestEnabled, setDigestEnabled] = useState(true)
   const [escalationDelay, setEscalationDelay] = useState(300)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [digestBusy, setDigestBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [toast, setToast] = useState('')
   const [error, setError] = useState('')
 
-  useEffect(() => {
+  const loadSettings = useCallback(() => {
+    setLoading(true)
+    setError('')
     Promise.all([getProfile(), getChannels()])
       .then(([data, channelList]) => {
         setProfile(data)
@@ -36,10 +67,17 @@ export default function SettingsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    loadSettings()
+  }, [loadSettings])
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSaving(true); setMessage(''); setError('')
+    setSaving(true)
+    setToast('')
+    setError('')
     try {
+      localStorage.setItem('intima_x_timezone', timezone)
       const updated = await updatePreferences({
         quiet_start: start,
         quiet_end: end,
@@ -47,68 +85,161 @@ export default function SettingsPage() {
         escalation_delay_seconds: Number(escalationDelay) || 300,
       })
       setProfile(updated)
-      setMessage('Your notification, escalation, and digest preferences have been saved.')
+      setToast(STRINGS.toasts.quietHoursSaved)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save settings.')
-    } finally { setSaving(false) }
+      setError(err instanceof Error ? err.message : 'Unable to save preferences.')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  async function triggerDigest() {
-    setDigestBusy(true); setMessage(''); setError('')
+  async function handleDigest() {
+    setDigestBusy(true)
+    setToast('')
+    setError('')
     try {
       const result = await sendDailyDigest()
-      setMessage(
+      setToast(
         result.count === 0
-          ? 'No low-priority alerts are currently queued for digest.'
-          : `Daily digest sent via ${result.channel} for ${result.count} low-priority alert(s).`,
+          ? 'No alerts queued for digest'
+          : STRINGS.toasts.digestSent,
       )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send daily digest.')
-    } finally { setDigestBusy(false) }
+    } finally {
+      setDigestBusy(false)
+    }
   }
 
-  return <div className="page-stack narrow-page">
-    <section className="page-heading"><div className="page-eyebrow"><span /> WORKSPACE PREFERENCES</div><h1>Settings</h1><p>Configure quiet hours, escalation timers, daily digest, and inspect delivery channels.</p></section>
-    <section className="panel settings-panel"><div className="settings-section-heading"><span className="settings-icon">◷</span><div><h2>Quiet hours, escalation, and digest</h2><p>Non-critical alerts pause during quiet hours. Unacknowledged high/critical alerts escalate along Push, SMS, then Email.</p></div></div>
-      <form onSubmit={save}>
-        <div className="time-fields"><div><label className="field-label" htmlFor="quiet-start">Start time</label><input id="quiet-start" className="app-input" type="time" value={start} onChange={(event) => setStart(event.target.value)} required /></div><div className="time-arrow">→</div><div><label className="field-label" htmlFor="quiet-end">End time</label><input id="quiet-end" className="app-input" type="time" value={end} onChange={(event) => setEnd(event.target.value)} required /></div></div>
-        <div className="preferences-grid">
-          <div className="preference-field">
-            <label className="field-label" htmlFor="escalation-delay">Escalation delay (seconds)</label>
-            <input id="escalation-delay" className="app-input" type="number" min={1} max={86400} value={escalationDelay} onChange={(event) => setEscalationDelay(Number(event.target.value))} required />
+  return (
+    <div className="ix-ws-stack">
+      <PageHeader
+        title={STRINGS.nav.settings}
+        subtitle="Manage quiet hours, time zone, escalation timing, daily digest, and channel adapters."
+      />
+
+      {toast && <Toast kind="success" message={toast} onDismiss={() => setToast('')} />}
+
+      {error && !profile ? (
+        <Card>
+          <ErrorState description={error} onRetry={loadSettings} />
+        </Card>
+      ) : (
+        <div className="ix-ws-split">
+          <Card>
+            <h2 style={{ margin: '0 0 16px', fontSize: 20, color: 'var(--ix-navy)' }}>
+              Quiet hours and routing preferences
+            </h2>
+            {loading ? (
+              <div className="ix-ws-stack" style={{ gap: 16 }}>
+                <Skeleton height={48} />
+                <Skeleton height={48} />
+                <Skeleton height={48} />
+              </div>
+            ) : (
+              <form className="ix-ws-form" onSubmit={handleSave}>
+                <div className="ix-ws-two-col">
+                  <Input
+                    label="Quiet hours start"
+                    type="time"
+                    value={start}
+                    onChange={(event) => setStart(event.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Quiet hours end"
+                    type="time"
+                    value={end}
+                    onChange={(event) => setEnd(event.target.value)}
+                    required
+                  />
+                </div>
+
+                <Select
+                  label="Time zone"
+                  value={timezone}
+                  onChange={(event) => setTimezone(event.target.value)}
+                  options={TIMEZONES}
+                />
+
+                <Input
+                  label="Escalation delay (seconds)"
+                  type="number"
+                  min={1}
+                  max={86400}
+                  value={String(escalationDelay)}
+                  onChange={(event) => setEscalationDelay(Number(event.target.value))}
+                  hint="Delay before escalating unacknowledged critical or high alerts along Push, SMS, then Email."
+                  required
+                />
+
+                <Switch
+                  label="Daily digest for low-priority alerts"
+                  description="Hold low-priority alerts and deliver them in one summary."
+                  checked={digestEnabled}
+                  onChange={setDigestEnabled}
+                />
+
+                {error && <Toast kind="error" message={error} onDismiss={() => setError('')} />}
+
+                <div className="ix-ws-toolbar">
+                  <Button
+                    variant="outline"
+                    loading={digestBusy}
+                    onClick={() => void handleDigest()}
+                  >
+                    Send digest now
+                  </Button>
+                  <Button type="submit" loading={saving}>
+                    Save preferences
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Card>
+
+          <div className="ix-ws-stack">
+            <Card>
+              <h2 style={{ margin: '0 0 16px', fontSize: 20, color: 'var(--ix-navy)' }}>
+                Channel adapters
+              </h2>
+              <div className="ix-ws-stack" style={{ gap: 12 }}>
+                {channels.map((ch) => {
+                  const label =
+                    STRINGS.channel[ch.channel as keyof typeof STRINGS.channel] ?? ch.channel
+                  return (
+                    <div className="ix-sim-item" key={ch.channel}>
+                      <div className="ix-sim-item-copy">
+                        <strong>{label}</strong>
+                        <small>{ch.simulated ? 'Local simulated adapter' : `Live (${ch.mode})`}</small>
+                      </div>
+                      <Badge variant={ch.simulated ? 'simulated' : 'delivered'}>
+                        {ch.simulated ? 'Simulated' : ch.mode}
+                      </Badge>
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
+
+            <Card>
+              <h2 style={{ margin: '0 0 16px', fontSize: 20, color: 'var(--ix-navy)' }}>
+                Account
+              </h2>
+              <div className="ix-ws-stack" style={{ gap: 12 }}>
+                <div className="ix-sim-item">
+                  <span style={{ color: 'var(--ix-text-soft)', fontSize: 14 }}>Signed in as</span>
+                  <strong>{profile?.email || 'Loading'}</strong>
+                </div>
+                <div className="ix-sim-item">
+                  <span style={{ color: 'var(--ix-text-soft)', fontSize: 14 }}>Status</span>
+                  <Badge variant="delivered">Active</Badge>
+                </div>
+              </div>
+            </Card>
           </div>
-          <label className="digest-toggle" htmlFor="digest-enabled">
-            <input id="digest-enabled" type="checkbox" checked={digestEnabled} onChange={(event) => setDigestEnabled(event.target.checked)} />
-            <span>Batch low-priority alerts into a daily digest</span>
-          </label>
         </div>
-        <div className="quiet-info"><span>i</span><p>Example: 22:00 to 07:00 pauses normal and low-priority alerts overnight. Low-priority alerts queue for digest when enabled.</p></div>
-        {message && <div className="form-result compact-result" role="status"><span className="result-check">✓</span>{message}</div>}
-        {error && <div className="form-alert-error" role="alert">{error}</div>}
-        <div className="settings-actions">
-          <span>{loading ? 'Loading preferences...' : profile?.email}</span>
-          <div className="settings-button-row">
-            <button type="button" className="secondary-action" disabled={loading || digestBusy} onClick={() => void triggerDigest()}>
-              {digestBusy ? 'Sending digest...' : 'Send digest now'}
-            </button>
-            <button className="primary-action" type="submit" disabled={loading || saving}>{saving ? 'Saving...' : 'Save preferences'} <span>→</span></button>
-          </div>
-        </div>
-      </form>
-    </section>
-    <section className="panel account-panel">
-      <div className="settings-section-heading"><span className="settings-icon account-icon">⇄</span><div><h2>Delivery channels</h2><p>Active adapter mode for each escalation tier.</p></div></div>
-      <div className="channel-status-list">
-        {channels.map((ch) => (
-          <div className="account-detail" key={ch.channel}>
-            <span>{ch.channel.toUpperCase()}</span>
-            <strong className={ch.simulated ? 'channel-badge-sim' : 'channel-badge-live'}>
-              {ch.simulated ? 'Simulated (default)' : `Live (${ch.mode})`}
-            </strong>
-          </div>
-        ))}
-      </div>
-    </section>
-    <section className="panel account-panel"><div className="settings-section-heading"><span className="settings-icon account-icon">◎</span><div><h2>Account</h2><p>Your Intima-X workspace identity.</p></div></div><div className="account-detail"><span>Email address</span><strong>{profile?.email || '—'}</strong></div><div className="account-detail"><span>Account status</span><strong className="account-active"><i /> Active</strong></div></section>
-  </div>
+      )}
+    </div>
+  )
 }

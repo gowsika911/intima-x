@@ -1,68 +1,267 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Activity, Bell, CheckCircle2, Filter, Send } from 'lucide-react'
+import {
+  Badge,
+  Card,
+  EmptyState,
+  ErrorState,
+  MetricCard,
+  PageHeader,
+  Skeleton,
+  StatusBarChart,
+  Table,
+  UrgencyDonutChart,
+  type ChartDatum,
+  type TableColumn,
+} from '../components/ui'
+import { STRINGS } from '../content/strings'
 import { getAlerts, getMetrics, type AlertRecord, type DashboardMetrics } from '../lib/api'
+import { useDocumentMeta } from '../lib/useDocumentMeta'
 
 function formatTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(value))
 }
-function StatusPill({ value }: { value: string }) {
-  return <span className={`status-pill status-${value}`}><i />{value}</span>
+
+const STATUS_COLORS: Record<string, string> = {
+  delivered: '#059669',
+  held: '#D97706',
+  suppressed: '#7C3AED',
+  failed: '#DC2626',
+  digest_pending: '#0284C7',
+  digested: '#059669',
+  received: '#64748B',
 }
-function MetricIcon({ children }: { children: string }) {
-  return <span className="metric-icon">{children}</span>
+
+const URGENCY_COLORS: Record<AlertRecord['urgency'], string> = {
+  critical: '#DC2626',
+  high: '#D97706',
+  normal: '#0284C7',
+  low: '#64748B',
 }
 
 export default function DashboardPage() {
+  useDocumentMeta(
+    'Overview | Intima-X',
+    'Inspect total alerts, noise reduction, delivery success, fallback usage, and recent alert activity.',
+  )
+
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null)
   const [alerts, setAlerts] = useState<AlertRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [updatedAt, setUpdatedAt] = useState('')
 
-  useEffect(() => {
-    let active = true
-    Promise.all([getMetrics(), getAlerts({ limit: 8 })])
+  const loadData = useCallback(() => {
+    setLoading(true)
+    setError('')
+    Promise.all([getMetrics(), getAlerts({ limit: 50 })])
       .then(([metricData, alertData]) => {
-        if (!active) return
         setMetrics(metricData)
         setAlerts(alertData)
-        setUpdatedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
       })
-      .catch((err: Error) => active && setError(err.message))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false))
   }, [])
 
-  const urgencyCounts = useMemo(() => {
-    const counts = { critical: 0, high: 0, normal: 0, low: 0 }
-    alerts.forEach((alert) => { counts[alert.urgency] += 1 })
-    return counts
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  const statusData = useMemo<ChartDatum[]>(() => {
+    if (!metrics) return []
+    return Object.entries(metrics.by_status).map(([key, value]) => ({
+      name: STRINGS.status[key as keyof typeof STRINGS.status] ?? key,
+      value,
+      color: STATUS_COLORS[key] ?? '#0284C7',
+    }))
+  }, [metrics])
+
+  const urgencyData = useMemo<ChartDatum[]>(() => {
+    const counts: Record<AlertRecord['urgency'], number> = {
+      critical: 0,
+      high: 0,
+      normal: 0,
+      low: 0,
+    }
+    alerts.forEach((alert) => {
+      counts[alert.urgency] += 1
+    })
+    return (Object.keys(counts) as AlertRecord['urgency'][]).map((key) => ({
+      name: STRINGS.urgency[key],
+      value: counts[key],
+      color: URGENCY_COLORS[key],
+    }))
   }, [alerts])
-  const maxUrgency = Math.max(1, ...Object.values(urgencyCounts))
+
+  const columns: TableColumn<AlertRecord>[] = [
+    {
+      key: 'text',
+      header: 'Alert',
+      render: (row) => (
+        <span className="ix-truncate" title={row.text}>
+          {row.text}
+        </span>
+      ),
+    },
+    {
+      key: 'urgency',
+      header: 'Urgency',
+      render: (row) => <Badge variant={row.urgency} />,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (row) => <Badge variant={row.status} />,
+    },
+    {
+      key: 'source',
+      header: 'Source',
+      render: (row) => <span style={{ color: 'var(--ix-text-soft)' }}>{row.source}</span>,
+    },
+    {
+      key: 'received',
+      header: 'Received',
+      align: 'right',
+      render: (row) => (
+        <span className="ix-tabular" style={{ color: 'var(--ix-text-soft)' }}>
+          {formatTime(row.received_at)}
+        </span>
+      ),
+    },
+  ]
 
   return (
-    <div className="page-stack">
-      <section className="welcome-row">
-        <div><div className="page-eyebrow"><span /> YOUR COMMAND CENTER</div><h1>Good to see you.</h1><p>Here’s what’s happening across your notifications.</p></div>
-        <Link to="/app/send" className="primary-action"><span>＋</span> Send an alert</Link>
-      </section>
-      {error && <div className="inline-error" role="alert">{error} <button onClick={() => window.location.reload()}>Try again</button></div>}
-      <section className="metric-grid" aria-label="Notification metrics">
-        <article className="metric-card metric-featured"><div className="metric-top"><span>Total alerts</span><MetricIcon>◫</MetricIcon></div><strong>{loading ? '—' : metrics?.total_alerts.toLocaleString() ?? '0'}</strong><div className="metric-foot"><span className="metric-neutral-dot" /> All alerts received</div><div className="metric-card-glow" /></article>
-        <article className="metric-card"><div className="metric-top"><span>Delivery success</span><MetricIcon>✓</MetricIcon></div><strong>{loading ? '—' : !metrics || metrics.delivery_success_pct === null ? '—' : `${metrics.delivery_success_pct}%`}</strong><div className="metric-foot">Based on completed deliveries</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Noise reduction</span><MetricIcon>⌁</MetricIcon></div><strong>{loading ? '—' : `${metrics?.noise_reduction_pct ?? 0}%`}</strong><div className="metric-foot">Duplicates and quiet-hour holds</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Fallbacks used</span><MetricIcon>↗</MetricIcon></div><strong>{loading ? '—' : metrics?.fallbacks_used.toLocaleString() ?? '0'}</strong><div className="metric-foot">Backup channels activated</div></article>
-      </section>
-      <section className="dashboard-grid">
-        <article className="panel recent-panel"><div className="panel-heading"><div><span className="panel-kicker">ACTIVITY</span><h2>Recent alerts</h2><p>Your latest notification events</p></div><Link to="/app/alerts" className="text-link">View all <span>→</span></Link></div>
-          {loading ? <div className="table-loading"><span className="loading-orb" /> Loading your alerts...</div> : alerts.length === 0 ? <div className="empty-state"><span className="empty-icon">◫</span><strong>No alerts yet</strong><p>Send your first alert to see the notification pipeline in action.</p><Link to="/app/send" className="text-link">Create an alert →</Link></div> : <div className="recent-list">{alerts.slice(0, 6).map((alert) => <div className="recent-item" key={alert.id}><span className={`urgency-mark urgency-${alert.urgency}`} /><div className="recent-copy"><strong>{alert.text}</strong><small>{alert.source} · {formatTime(alert.received_at)}</small></div><StatusPill value={alert.status} /></div>)}</div>}
-        </article>
-        <article className="panel urgency-panel"><div className="panel-heading"><div><span className="panel-kicker">PRIORITY MIX</span><h2>Urgency overview</h2><p>Latest alerts by priority</p></div><span className="panel-mini-icon">◉</span></div>
-          {loading ? <div className="table-loading">Loading...</div> : alerts.length === 0 ? <div className="chart-empty">Your urgency breakdown will appear here once alerts arrive.</div> : <div className="urgency-chart">{(Object.entries(urgencyCounts) as [keyof typeof urgencyCounts, number][]).map(([key, value]) => <div className="urgency-row" key={key}><div className="urgency-label"><span className={`urgency-mark urgency-${key}`} />{key}<strong>{value}</strong></div><div className="urgency-track"><span className={`urgency-bar bar-${key}`} style={{ width: `${(value / maxUrgency) * 100}%` }} /></div></div>)}</div>}
-          <div className="panel-bottom-note"><span className="note-check">✓</span> Critical alerts bypass quiet hours</div>
-        </article>
-      </section>
-      <div className="dashboard-bottomline"><span>Data from your Intima-X workspace</span><span>{updatedAt ? `Last synced at ${updatedAt}` : 'Waiting for API data'}</span></div>
+    <div className="ix-ws-stack">
+      <PageHeader
+        title={STRINGS.nav.overview}
+        subtitle="Account-scoped notification metrics and recent routing activity."
+        action={
+          <Link to="/app/send" className="ix-btn ix-btn-primary">
+            <Send size={18} strokeWidth={2} aria-hidden="true" />
+            {STRINGS.nav.sendAlert}
+          </Link>
+        }
+      />
+
+      {error ? (
+        <Card>
+          <ErrorState description={error} onRetry={loadData} />
+        </Card>
+      ) : (
+        <>
+          <section className="ix-ws-metrics" aria-label="Workspace metrics">
+            {loading ? (
+              <>
+                <Card><Skeleton height={88} /></Card>
+                <Card><Skeleton height={88} /></Card>
+                <Card><Skeleton height={88} /></Card>
+                <Card><Skeleton height={88} /></Card>
+              </>
+            ) : (
+              <>
+                <MetricCard
+                  label="Total alerts"
+                  value={metrics?.total_alerts.toLocaleString() ?? '0'}
+                  caption="All notifications received"
+                  icon={<Bell size={20} strokeWidth={2} />}
+                />
+                <MetricCard
+                  label="Noise reduction"
+                  value={`${metrics?.noise_reduction_pct ?? 0}%`}
+                  caption="Suppressed duplicates and held alerts"
+                  icon={<Filter size={20} strokeWidth={2} />}
+                />
+                <MetricCard
+                  label="Delivery success"
+                  value={
+                    metrics?.delivery_success_pct === null || metrics?.delivery_success_pct === undefined
+                      ? '0%'
+                      : `${metrics.delivery_success_pct}%`
+                  }
+                  caption="Completed delivery attempts"
+                  icon={<CheckCircle2 size={20} strokeWidth={2} />}
+                />
+                <MetricCard
+                  label="Fallbacks used"
+                  value={metrics?.fallbacks_used.toLocaleString() ?? '0'}
+                  caption="Delivered via secondary channels"
+                  icon={<Activity size={20} strokeWidth={2} />}
+                />
+              </>
+            )}
+          </section>
+
+          <section className="ix-ws-charts" aria-label="Charts">
+            <Card>
+              <h2 style={{ margin: '0 0 16px', fontSize: 20, color: 'var(--ix-navy)' }}>
+                Alerts by status
+              </h2>
+              {loading ? (
+                <Skeleton height={240} />
+              ) : statusData.length === 0 ? (
+                <EmptyState
+                  title={STRINGS.empty.alertsTitle}
+                  description={STRINGS.empty.alertsBody}
+                />
+              ) : (
+                <StatusBarChart data={statusData} />
+              )}
+            </Card>
+
+            <Card>
+              <h2 style={{ margin: '0 0 16px', fontSize: 20, color: 'var(--ix-navy)' }}>
+                Alerts by urgency
+              </h2>
+              {loading ? (
+                <Skeleton height={240} />
+              ) : alerts.length === 0 ? (
+                <EmptyState
+                  title={STRINGS.empty.alertsTitle}
+                  description={STRINGS.empty.alertsBody}
+                />
+              ) : (
+                <UrgencyDonutChart data={urgencyData} />
+              )}
+            </Card>
+          </section>
+
+          <Card>
+            <div className="ix-ws-toolbar" style={{ marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: 20, color: 'var(--ix-navy)' }}>
+                Recent alerts
+              </h2>
+              <Link to="/app/alerts" className="ix-btn ix-btn-outline ix-btn-sm">
+                View all alerts
+              </Link>
+            </div>
+            {loading ? (
+              <Skeleton height={180} />
+            ) : alerts.length === 0 ? (
+              <EmptyState
+                title={STRINGS.empty.alertsTitle}
+                description={STRINGS.empty.alertsBody}
+                action={
+                  <Link to="/app/send" className="ix-btn ix-btn-primary">
+                    {STRINGS.empty.alertsCta}
+                  </Link>
+                }
+              />
+            ) : (
+              <Table
+                rows={alerts.slice(0, 6)}
+                columns={columns}
+                rowKey={(row) => row.id}
+                caption="Recent alerts"
+              />
+            )}
+          </Card>
+        </>
+      )}
     </div>
   )
 }

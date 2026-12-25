@@ -1,40 +1,166 @@
-import { useEffect, useState } from 'react'
-import { getChannels, getDeliveries, type ChannelStatus, type DeliveryAttempt } from '../lib/api'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  Badge,
+  Card,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Skeleton,
+  Table,
+  type TableColumn,
+} from '../components/ui'
+import { STRINGS } from '../content/strings'
+import {
+  getChannels,
+  getDeliveries,
+  type ChannelStatus,
+  type DeliveryAttempt,
+} from '../lib/api'
+import { useDocumentMeta } from '../lib/useDocumentMeta'
 
-function dateLabel(value: string) { return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) }
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value))
+}
 
 export default function DeliveriesPage() {
+  useDocumentMeta(
+    'Delivery log | Intima-X',
+    'Inspect delivery attempts across Push, SMS, and Email along with active channel adapter modes.',
+  )
+
   const [rows, setRows] = useState<DeliveryAttempt[]>([])
   const [channels, setChannels] = useState<ChannelStatus[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    let active = true
+  const loadData = useCallback(() => {
+    setLoading(true)
+    setError('')
     Promise.all([getDeliveries(), getChannels()])
       .then(([data, channelList]) => {
-        if (!active) return
         setRows(data)
         setChannels(channelList)
       })
-      .catch((err: Error) => active && setError(err.message))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false))
   }, [])
 
-  return <div className="page-stack">
-    <section className="page-heading"><div className="page-eyebrow"><span /> DELIVERY OBSERVABILITY</div><h1>Delivery log</h1><p>Trace channel attempts, escalation steps, and adapter modes.</p></section>
-    {channels.length > 0 && <div className="channel-mode-bar" role="status">
-      {channels.map((ch) => (
-        <span key={ch.channel} className={ch.simulated ? 'channel-mode-pill simulated' : 'channel-mode-pill live'}>
-          {ch.channel.toUpperCase()}: {ch.simulated ? 'Simulated' : ch.mode}
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  const simulatedSet = new Set(
+    channels.filter((ch) => ch.simulated).map((ch) => ch.channel.toLowerCase()),
+  )
+
+  const columns: TableColumn<DeliveryAttempt>[] = [
+    {
+      key: 'alert',
+      header: 'Alert',
+      render: (row) => (
+        <div>
+          <span className="ix-truncate" title={row.alert.text} style={{ fontWeight: 600 }}>
+            {row.alert.text}
+          </span>
+          <small style={{ color: 'var(--ix-text-soft)' }}>Alert #{row.alert.id}</small>
+        </div>
+      ),
+    },
+    {
+      key: 'channel',
+      header: 'Channel',
+      render: (row) => {
+        const label =
+          STRINGS.channel[row.channel as keyof typeof STRINGS.channel] ?? row.channel
+        const isSim = simulatedSet.size === 0 || simulatedSet.has(row.channel.toLowerCase())
+        return (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontWeight: 600 }}>{label}</span>
+            {isSim && <Badge variant="simulated" showDot={false} />}
+          </div>
+        )
+      },
+    },
+    {
+      key: 'result',
+      header: 'Result',
+      render: (row) => <Badge variant={row.status} />,
+    },
+    {
+      key: 'error',
+      header: 'Error',
+      render: (row) => (
+        <span style={{ color: 'var(--ix-text-soft)' }}>{row.error || 'None'}</span>
+      ),
+    },
+    {
+      key: 'time',
+      header: 'Time',
+      align: 'right',
+      render: (row) => (
+        <span className="ix-tabular" style={{ color: 'var(--ix-text-soft)' }}>
+          {dateLabel(row.attempted_at)}
         </span>
-      ))}
-    </div>}
-    <section className="panel alerts-panel"><div className="panel-heading delivery-heading"><div><span className="panel-kicker">CHANNEL ACTIVITY</span><h2>Delivery attempts</h2><p>Every recorded attempt, newest first</p></div><span className="delivery-count">{rows.length} {rows.length === 1 ? 'attempt' : 'attempts'}</span></div>
-      {error && <div className="inline-error" role="alert">{error}</div>}
-      {loading ? <div className="table-loading"><span className="loading-orb" /> Loading delivery history...</div> : rows.length === 0 ? <div className="empty-state"><span className="empty-icon">↗</span><strong>No delivery attempts yet</strong><p>Delivery activity will appear here after you process an alert.</p></div> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Alert</th><th>Channel</th><th>Result</th><th>Attempted at</th><th>Details</th></tr></thead><tbody>{rows.map((row, index) => <tr key={`${row.alert.id}-${row.channel}-${index}`}><td><div className="alert-cell"><span className={`urgency-mark urgency-${row.alert.urgency}`} /><span><strong>{row.alert.text}</strong><small>Alert #{row.alert.id}</small></span></div></td><td><span className="channel-chip">{row.channel}</span></td><td><span className={`status-pill status-${row.status}`}><i />{row.status}</span></td><td className="muted-cell">{dateLabel(row.attempted_at)}</td><td className="muted-cell">{row.error || '—'}</td></tr>)}</tbody></table></div>}
-    </section>
-    <p className="simulation-note"><span>i</span> Channels labeled Simulated record local delivery attempts without contacting external devices. Configure SMTP, Web Push, or Telegram in backend environment variables to enable live delivery.</p>
-  </div>
+      ),
+    },
+  ]
+
+  return (
+    <div className="ix-ws-stack">
+      <PageHeader
+        title={STRINGS.nav.deliveries}
+        subtitle="Trace channel attempts, fallback steps, and whether adapters are simulated or live."
+      />
+
+      {channels.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="status">
+          {channels.map((ch) => {
+            const label =
+              STRINGS.channel[ch.channel as keyof typeof STRINGS.channel] ?? ch.channel
+            return (
+              <Badge
+                key={ch.channel}
+                variant={ch.simulated ? 'simulated' : 'delivered'}
+              >
+                {label}: {ch.simulated ? 'Simulated' : ch.mode}
+              </Badge>
+            )
+          })}
+        </div>
+      )}
+
+      <Card>
+        {error ? (
+          <ErrorState description={error} onRetry={loadData} />
+        ) : loading ? (
+          <div className="ix-ws-stack" style={{ gap: 12 }}>
+            <Skeleton height={48} />
+            <Skeleton height={48} />
+            <Skeleton height={48} />
+          </div>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title={STRINGS.empty.deliveriesTitle}
+            description={STRINGS.empty.deliveriesBody}
+            action={
+              <Link to="/app/send" className="ix-btn ix-btn-primary">
+                {STRINGS.empty.alertsCta}
+              </Link>
+            }
+          />
+        ) : (
+          <Table
+            rows={rows}
+            columns={columns}
+            rowKey={(row, idx) => `${row.alert.id}-${row.channel}-${idx}`}
+            caption="Delivery attempts"
+          />
+        )}
+      </Card>
+    </div>
+  )
 }

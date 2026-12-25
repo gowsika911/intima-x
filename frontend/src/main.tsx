@@ -4,7 +4,7 @@ import App from './App.tsx'
 import './styles/tokens.css'
 import './styles/ui.css'
 import './styles/public.css'
-import './index.css'
+import './styles/workspace.css'
 
 const rootElement = document.getElementById('root')
 
