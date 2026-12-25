@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import {
+  Badge,
   BellMotif,
   Button,
   Card,
@@ -57,30 +58,41 @@ export default function LoginPage() {
 
   return (
     <div className="ix-auth-shell">
-      <aside className="ix-auth-aside">
+      <div className="ix-container" style={{ paddingTop: 24 }}>
         <Link className="ix-pub-brand" to="/" aria-label="Intima-X home">
           <BellMotif size="sm" />
           <span>
             intima<b>-x</b>
           </span>
         </Link>
+      </div>
 
-        <div className="ix-auth-aside-center">
-          <BellMotif size="lg" ringing />
-          <h1>{STRINGS.brand.tagline}</h1>
-          <p>
-            Review incoming alert urgency, inspect delivery fallback attempts, and keep
-            quiet hours aligned with your schedule.
-          </p>
-        </div>
+      <div className="ix-auth-container">
+        <aside className="ix-auth-aside">
+          <div className="ix-auth-aside-center">
+            <BellMotif size="lg" ringing />
+            <h1>
+              Smart Notifications.{' '}
+              <span style={{ color: 'var(--ix-blue)' }}>A Calmer You.</span>
+            </h1>
+            <p>
+              {STRINGS.brand.name} triages incoming alerts by urgency, suppresses
+              duplicates, and respects your quiet hours.
+            </p>
+            <div className="ix-auth-highlights">
+              <Badge variant="critical">Critical bypass</Badge>
+              <Badge variant="suppressed">30m dedupe</Badge>
+              <Badge variant="delivered">Push, SMS, Email</Badge>
+            </div>
+          </div>
 
-        <Link to="/" className="ix-btn ix-btn-ghost ix-btn-sm" style={{ alignSelf: 'flex-start' }}>
-          <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-          Back to home
-        </Link>
-      </aside>
+          <Link to="/" className="ix-btn ix-btn-outline ix-btn-sm">
+            <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+            Back to home
+          </Link>
+        </aside>
 
-      <main className="ix-auth-main">
+        <main className="ix-auth-main">
         <Card strong className="ix-auth-card">
           <div style={{ marginBottom: 24 }}>
             <span className="ix-kicker">Workspace access</span>
@@ -187,6 +199,7 @@ export default function LoginPage() {
           </p>
         </Card>
       </main>
+      </div>
     </div>
   )
 }
