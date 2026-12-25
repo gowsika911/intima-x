@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 
 from .config import get_settings
+from .embeddings import vector_cosine_similarity
 
 logger = logging.getLogger(__name__)
 
@@ -59,11 +60,34 @@ def _load_model() -> Any | None:
         return None
 
 
-def _relevant_feedback(text: str, examples: list[dict] | None, limit: int = 3) -> list[dict]:
-    """Small lexical retrieval layer over user corrections; no external data is sent."""
+def _relevant_feedback(
+    text: str,
+    examples: list[dict] | None,
+    limit: int = 3,
+    query_embedding: list[float] | None = None,
+) -> list[dict]:
+    """Retrieve relevant reviewed corrections using embeddings when available, else lexical."""
+    items = examples or []
+    if not items:
+        return []
+    if any("similarity" in item for item in items):
+        return items[:limit]
+
+    if query_embedding is not None:
+        emb_ranked: list[tuple[float, dict]] = []
+        for item in items:
+            item_emb = item.get("embedding")
+            if isinstance(item_emb, list):
+                sim = vector_cosine_similarity(query_embedding, item_emb)
+                if sim > 0:
+                    emb_ranked.append((sim, item))
+        if emb_ranked:
+            emb_ranked.sort(key=lambda pair: pair[0], reverse=True)
+            return [item for _, item in emb_ranked[:limit]]
+
     words = set(re.findall(r"\w+", text.lower()))
     ranked: list[tuple[float, dict]] = []
-    for item in examples or []:
+    for item in items:
         prior_words = set(re.findall(r"\w+", str(item.get("text", "")).lower()))
         score = len(words & prior_words) / max(1, len(words | prior_words))
         if score > 0:
@@ -110,7 +134,11 @@ def _ollama_classify(text: str, examples: list[dict] | None = None) -> str | Non
         return None
 
 
-def classify(text: str, feedback_examples: list[dict] | None = None) -> Classification:
+def classify(
+    text: str,
+    feedback_examples: list[dict] | None = None,
+    query_embedding: list[float] | None = None,
+) -> Classification:
     lowered = text.lower()
     for urgency, rules in (
         ("critical", CRITICAL_RULES),
@@ -134,7 +162,10 @@ def classify(text: str, feedback_examples: list[dict] | None = None) -> Classifi
         except Exception:
             logger.exception("Urgency ML prediction failed; using fallback.")
 
-    llm_urgency = _ollama_classify(text, feedback_examples)
+    ranked_feedback = _relevant_feedback(
+        text, feedback_examples, query_embedding=query_embedding
+    )
+    llm_urgency = _ollama_classify(text, ranked_feedback)
     if llm_urgency:
         return Classification(llm_urgency, "ollama", needs_ml=False)
 

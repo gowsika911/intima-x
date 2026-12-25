@@ -19,7 +19,12 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = ""
+    ollama_embed_model: str = ""
     ollama_timeout_seconds: float = Field(default=8.0, ge=1, le=60)
+    embeddings_enabled: bool = True
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_dim: int = Field(default=384, ge=64, le=4096)
+    semantic_duplicate_threshold: float = Field(default=0.86, ge=0.5, le=0.99)
 
     @property
     def allowed_origins(self) -> list[str]:

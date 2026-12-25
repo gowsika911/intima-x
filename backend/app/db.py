@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    TypeDecorator,
     create_engine,
     func,
     select,
@@ -19,6 +21,28 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from .config import DEFAULT_QUIET_END, DEFAULT_QUIET_START
+from .embeddings import vector_cosine_similarity
+
+
+class EmbeddingVector(TypeDecorator):
+    """Store embeddings in pgvector on PostgreSQL and JSON on SQLite."""
+
+    impl = JSON
+    cache_ok = True
+
+    def __init__(self, dimensions: int = 384) -> None:
+        super().__init__()
+        self.dimensions = dimensions
+
+    def load_dialect_impl(self, dialect: Any) -> Any:
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(Vector(self.dimensions))
+        return dialect.type_descriptor(JSON())
+
+    def process_result_value(self, value: Any, dialect: Any) -> list[float] | None:
+        if value is None:
+            return None
+        return [float(x) for x in value]
 
 
 class Base(DeclarativeBase):
@@ -54,6 +78,7 @@ class Alert(Base):
     received_at: Mapped[datetime] = mapped_column(DateTime)
     delivered_via: Mapped[str | None] = mapped_column(String(20), nullable=True)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    embedding: Mapped[list[float] | None] = mapped_column(EmbeddingVector(384), nullable=True)
 
 
 class DeliveryAttempt(Base):
@@ -77,13 +102,19 @@ class AlertFeedback(Base):
     corrected_urgency: Mapped[str] = mapped_column(String(16))
     comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    embedding: Mapped[list[float] | None] = mapped_column(EmbeddingVector(384), nullable=True)
 
 
-def _alert_dict(row: Alert) -> dict:
-    data = {column.name: getattr(row, column.name) for column in row.__table__.columns}
+def _alert_dict(row: Alert, latest_feedback: dict | None = None) -> dict:
+    data = {
+        column.name: getattr(row, column.name)
+        for column in row.__table__.columns
+        if column.name != "embedding"
+    }
     for key in ("received_at", "acknowledged_at"):
         data[key] = data[key].isoformat() if data[key] else None
     data["simulate_failures"] = ",".join(data["simulate_failures"] or [])
+    data["latest_feedback"] = latest_feedback
     return data
 
 
@@ -181,7 +212,32 @@ class Database:
             if user_id is not None:
                 query = query.where(Alert.user_id == user_id)
             alert = session.scalar(query)
-            return _alert_dict(alert) if alert else None
+            if alert is None:
+                return None
+            feedback = self._latest_feedback_for(session, alert.user_id, [alert.id])
+            return _alert_dict(alert, feedback.get(alert.id))
+
+    @staticmethod
+    def _latest_feedback_for(
+        session: Any, user_id: str, alert_ids: list[int]
+    ) -> dict[int, dict]:
+        if not alert_ids:
+            return {}
+        rows = session.scalars(
+            select(AlertFeedback)
+            .where(AlertFeedback.user_id == user_id, AlertFeedback.alert_id.in_(alert_ids))
+            .order_by(AlertFeedback.created_at.desc(), AlertFeedback.id.desc())
+        ).all()
+        result: dict[int, dict] = {}
+        for row in rows:
+            if row.alert_id not in result:
+                result[row.alert_id] = {
+                    "id": row.id,
+                    "corrected_urgency": row.corrected_urgency,
+                    "comment": row.comment,
+                    "created_at": row.created_at.isoformat(),
+                }
+        return result
 
     def recent_alerts(self, user_id: str, since_iso: str) -> list[dict]:
         since = datetime.fromisoformat(since_iso)
@@ -190,9 +246,60 @@ class Database:
                 Alert.user_id == user_id, Alert.received_at >= since, Alert.status != "suppressed"
             ).order_by(Alert.id)).all()
             return [
-                {"id": row.id, "text": row.text, "fingerprint": row.fingerprint}
+                {
+                    "id": row.id,
+                    "text": row.text,
+                    "fingerprint": row.fingerprint,
+                    "embedding": row.embedding,
+                }
                 for row in rows
             ]
+
+    def find_semantic_duplicate(
+        self,
+        user_id: str,
+        since_iso: str,
+        query_embedding: list[float],
+        threshold: float,
+    ) -> tuple[int, float] | None:
+        """Find nearest non-suppressed alert using pgvector on PostgreSQL or cosine in-memory."""
+        since = datetime.fromisoformat(since_iso)
+        with self._session() as session:
+            if self.engine.dialect.name == "postgresql":
+                distance = Alert.embedding.cosine_distance(query_embedding)
+                row = session.execute(
+                    select(Alert.id, (1.0 - distance).label("similarity"))
+                    .where(
+                        Alert.user_id == user_id,
+                        Alert.received_at >= since,
+                        Alert.status != "suppressed",
+                        Alert.embedding.is_not(None),
+                    )
+                    .order_by(distance)
+                    .limit(1)
+                ).first()
+                if row is not None and float(row.similarity) >= threshold:
+                    return int(row.id), round(float(row.similarity), 3)
+                return None
+
+            rows = session.scalars(
+                select(Alert)
+                .where(
+                    Alert.user_id == user_id,
+                    Alert.received_at >= since,
+                    Alert.status != "suppressed",
+                    Alert.embedding.is_not(None),
+                )
+                .order_by(Alert.id)
+            ).all()
+            best: tuple[int, float] | None = None
+            for alert in rows:
+                if alert.embedding is None:
+                    continue
+                sim = vector_cosine_similarity(query_embedding, alert.embedding)
+                if sim >= threshold and (best is None or sim > best[1]):
+                    best = (alert.id, round(sim, 3))
+            return best
 
     def held_alerts(self, user_id: str) -> list[dict]:
         with self._session() as session:
@@ -231,11 +338,26 @@ class Database:
             session.flush()
             return _alert_dict(alert)
 
-    def add_feedback(self, alert_id: int, user_id: str, predicted: str, corrected: str,
-                     comment: str | None, at: datetime) -> dict:
+    def add_feedback(
+        self,
+        alert_id: int,
+        user_id: str,
+        predicted: str,
+        corrected: str,
+        comment: str | None,
+        at: datetime,
+        embedding: list[float] | None = None,
+    ) -> dict:
         with self._session() as session:
-            item = AlertFeedback(alert_id=alert_id, user_id=user_id, predicted_urgency=predicted,
-                                 corrected_urgency=corrected, comment=comment, created_at=at)
+            item = AlertFeedback(
+                alert_id=alert_id,
+                user_id=user_id,
+                predicted_urgency=predicted,
+                corrected_urgency=corrected,
+                comment=comment,
+                created_at=at,
+                embedding=embedding,
+            )
             session.add(item)
             session.flush()
             return {
@@ -250,12 +372,51 @@ class Database:
     def feedback_examples(self, user_id: str, limit: int = 30) -> list[dict]:
         with self._session() as session:
             rows = session.execute(
-                select(Alert.text, AlertFeedback.corrected_urgency)
+                select(Alert.text, AlertFeedback.corrected_urgency, AlertFeedback.embedding)
                 .join(AlertFeedback, AlertFeedback.alert_id == Alert.id)
                 .where(AlertFeedback.user_id == user_id)
-                .order_by(AlertFeedback.created_at.desc()).limit(limit)
+                .order_by(AlertFeedback.created_at.desc())
+                .limit(limit)
             ).all()
-            return [{"text": text, "corrected_urgency": urgency} for text, urgency in rows]
+            return [
+                {"text": text, "corrected_urgency": urgency, "embedding": embedding}
+                for text, urgency, embedding in rows
+            ]
+
+    def relevant_feedback(
+        self,
+        user_id: str,
+        query_embedding: list[float] | None,
+        limit: int = 3,
+    ) -> list[dict]:
+        """Retrieve top-k reviewed feedback examples via pgvector when available."""
+        if query_embedding is not None and self.engine.dialect.name == "postgresql":
+            with self._session() as session:
+                distance = AlertFeedback.embedding.cosine_distance(query_embedding)
+                rows = session.execute(
+                    select(
+                        Alert.text,
+                        AlertFeedback.corrected_urgency,
+                        (1.0 - distance).label("similarity"),
+                    )
+                    .join(AlertFeedback, AlertFeedback.alert_id == Alert.id)
+                    .where(
+                        AlertFeedback.user_id == user_id,
+                        AlertFeedback.embedding.is_not(None),
+                    )
+                    .order_by(distance)
+                    .limit(limit)
+                ).all()
+                if rows:
+                    return [
+                        {
+                            "text": text,
+                            "corrected_urgency": urgency,
+                            "similarity": round(float(similarity), 3),
+                        }
+                        for text, urgency, similarity in rows
+                    ]
+        return self.feedback_examples(user_id, limit=30)
 
     def metrics(self, user_id: str | None = None) -> dict:
         with self._session() as session:
@@ -288,7 +449,8 @@ class Database:
             rows = session.scalars(
                 query.order_by(Alert.received_at.desc(), Alert.id.desc()).limit(limit)
             ).all()
-            return [_alert_dict(row) for row in rows]
+            feedback = self._latest_feedback_for(session, user_id, [row.id for row in rows])
+            return [_alert_dict(row, feedback.get(row.id)) for row in rows]
 
     def list_delivery_attempts(self, user_id: str, limit: int = 200) -> list[dict]:
         with self._session() as session:

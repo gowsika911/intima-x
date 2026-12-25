@@ -5,6 +5,7 @@ import re
 from collections import Counter
 
 from .config import NEAR_DUPLICATE_THRESHOLD
+from .embeddings import vector_cosine_similarity
 
 
 def normalize(text: str) -> str:
@@ -27,12 +28,24 @@ def cosine_similarity(first: str, second: str) -> float:
     return dot / (norm_first * norm_second)
 
 
-def find_duplicate(text: str, recent: list[dict]) -> tuple[int, str, float] | None:
+def find_duplicate(
+    text: str,
+    recent: list[dict],
+    query_embedding: list[float] | None = None,
+    semantic_threshold: float = 0.86,
+) -> tuple[int, str, float] | None:
     """Return (alert_id, kind, similarity) of the first duplicate in `recent`, else None."""
     current_fp = fingerprint(text)
     for row in recent:
         if row["fingerprint"] == current_fp:
             return row["id"], "exact", 1.0
+    if query_embedding is not None:
+        for row in recent:
+            row_emb = row.get("embedding")
+            if isinstance(row_emb, list):
+                sim = vector_cosine_similarity(query_embedding, row_emb)
+                if sim >= semantic_threshold:
+                    return row["id"], "semantic", round(sim, 3)
     for row in recent:
         similarity = cosine_similarity(text, row["text"])
         if similarity >= NEAR_DUPLICATE_THRESHOLD:

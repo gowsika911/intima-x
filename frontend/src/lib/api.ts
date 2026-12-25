@@ -2,6 +2,12 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:800
 
 export type UserProfile = { user_id: string; email: string; quiet_start: string; quiet_end: string; is_active: boolean }
 export type AuthResponse = { access_token: string; token_type: 'bearer'; user: UserProfile }
+export type AlertFeedbackSummary = {
+  id: number
+  corrected_urgency: 'critical' | 'high' | 'normal' | 'low'
+  comment: string | null
+  created_at: string
+}
 export type AlertRecord = {
   id: number; user_id: string; source: string; text: string
   urgency: 'critical' | 'high' | 'normal' | 'low'
@@ -9,6 +15,7 @@ export type AlertRecord = {
   status: 'received' | 'delivered' | 'failed' | 'held' | 'suppressed'
   duplicate_of: number | null; dedupe_kind: string | null; received_at: string
   delivered_via: string | null; acknowledged_at?: string | null
+  latest_feedback?: AlertFeedbackSummary | null
 }
 export type DeliveryAttempt = { channel: string; status: 'failed' | 'delivered'; error: string | null; attempted_at: string; alert: AlertRecord }
 export type DashboardMetrics = { total_alerts: number; by_status: Record<string, number>; noise_reduction_pct: number; delivery_success_pct: number | null; fallbacks_used: number }
@@ -63,7 +70,17 @@ export function acknowledgeAlert(alertId: number): Promise<AlertRecord> { return
 export function retryAlert(alertId: number): Promise<AlertRecord & { retry_result: string }> {
   return apiRequest<AlertRecord & { retry_result: string }>('/alerts/' + alertId + '/retry', { method: 'POST' })
 }
-export function submitAlertFeedback(alertId: number, correctedUrgency: AlertRecord['urgency']): Promise<{ id: number }> {
-  return apiRequest<{ id: number }>('/alerts/' + alertId + '/feedback', { method: 'POST', body: JSON.stringify({ corrected_urgency: correctedUrgency }) })
+export function submitAlertFeedback(
+  alertId: number,
+  correctedUrgency: AlertRecord['urgency'],
+  comment?: string,
+): Promise<AlertFeedbackSummary> {
+  return apiRequest<AlertFeedbackSummary>('/alerts/' + alertId + '/feedback', {
+    method: 'POST',
+    body: JSON.stringify({
+      corrected_urgency: correctedUrgency,
+      comment: comment?.trim() ? comment.trim() : null,
+    }),
+  })
 }
 export function updateQuietHours(payload: { quiet_start: string; quiet_end: string }): Promise<UserProfile> { return apiRequest<UserProfile>('/users/me/quiet-hours', { method: 'PUT', body: JSON.stringify(payload) }) }

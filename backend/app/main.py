@@ -15,6 +15,7 @@ from slowapi.util import get_remote_address
 
 from .config import Settings, get_settings
 from .db import Database
+from .embeddings import embed_text
 from .router import deliver
 from .security import create_access_token, decode_access_token, hash_password, verify_password
 from .service import process_alert, release_held
@@ -200,9 +201,10 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
         alert = db.get_alert(alert_id, None if legacy else user_id)
         if alert is None:
             raise HTTPException(404, "Alert not found")
+        embedding = embed_text(alert["text"], kind="passage")
         result = db.add_feedback(
             alert_id, alert["user_id"], alert["urgency"], payload.corrected_urgency,
-            payload.comment, datetime.now(),
+            payload.comment, datetime.now(), embedding=embedding,
         )
         return result
 
