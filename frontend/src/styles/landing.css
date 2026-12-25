@@ -186,8 +186,8 @@
   top: calc(100% + 14px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(680px, 92vw);
-  padding: 52px 54px 48px;
+  width: min(760px, 94vw);
+  padding: 68px 88px 64px;
   border: 0;
   background: transparent;
   filter: drop-shadow(0 22px 44px rgba(10, 108, 220, 0.16));
