@@ -537,6 +537,21 @@
     gap: var(--ix-space-24);
     padding: var(--ix-space-24);
   }
+  .ix-auth-aside {
+    order: 2;
+  }
+  .ix-auth-main {
+    order: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .ix-auth-container {
+    padding: var(--ix-space-16);
+  }
+  .ix-auth-card {
+    padding: var(--ix-space-16);
+  }
 }
 
 .ix-auth-aside {

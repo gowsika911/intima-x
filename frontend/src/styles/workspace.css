@@ -253,7 +253,10 @@
 @media (max-width: 639px) {
   .app-content,
   .app-footer {
-    padding-inline: var(--ix-gutter-mobile);
+    padding-inline: var(--ix-space-16);
+  }
+  .app-content {
+    padding-top: var(--ix-space-24);
   }
 }
 

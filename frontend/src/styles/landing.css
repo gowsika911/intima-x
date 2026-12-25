@@ -1025,8 +1025,48 @@
   .lp-nav-pill {
     display: none;
   }
+  .lp-hero {
+    min-height: auto;
+    padding: 36px 0 56px;
+  }
   .lp-hero-h1 {
-    font-size: 32px;
+    font-size: clamp(28px, 8vw, 36px);
+  }
+  .lp-hero-visual {
+    min-height: 260px;
+    gap: 12px;
+  }
+  .lp-radar-ring {
+    width: 220px;
+    height: 220px;
+  }
+  .lp-radar-ring-b {
+    width: 160px;
+    height: 160px;
+  }
+  .lp-bell-float {
+    width: min(200px, 56vw);
+  }
+  .lp-float-pill {
+    position: static;
+    width: 100%;
+    max-width: 320px;
+  }
+  .lp-scroll-cue {
+    display: none;
+  }
+  .lp-section {
+    padding: 48px 0;
+  }
+  .reel-shell {
+    padding: 16px;
+  }
+  .reel-probe-row {
+    flex-wrap: wrap;
+  }
+  .sec-visual-card {
+    padding: 20px;
+    min-height: auto;
   }
   .pricing-grid {
     grid-template-columns: 1fr;
@@ -1062,6 +1102,17 @@
   }
   .mobile-dock a.active {
     color: var(--brand-primary);
+  }
+}
+
+@media (max-width: 420px) {
+  .lp-nav-actions {
+    gap: 6px;
+  }
+  .lp-btn-ghost,
+  .lp-btn-primary {
+    padding: 8px 12px;
+    font-size: 12px;
   }
 }
 
