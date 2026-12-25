@@ -135,7 +135,7 @@ export default function SignupPage() {
               label="Full name"
               type="text"
               autoComplete="name"
-              placeholder="Arjun Nair"
+              placeholder="Gowsika E"
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
               error={fieldErrors.fullName}
