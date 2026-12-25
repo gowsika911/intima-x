@@ -19,7 +19,7 @@ Intima-X is a notification orchestration platform designed to reduce notificatio
 - Overview metrics, alert composer/history, delivery log, quiet-hours settings, acknowledgement, retry and priority feedback.
 
 ### Delivery transparency
-All delivery channels in this repository are simulated adapters. No SMS, email or push notification is sent to a real device. The retry action replays the simulated adapter and clears the injected demo failure list for that retry. Real provider integrations require credentials, provider-specific consent/configuration and verified adapter implementations.
+Delivery adapters use a single `ChannelAdapter` interface with **Simulated** as the default for Push, SMS, and Email. Optional live providers (**SMTP**, **Web Push**, and **Telegram**) can be enabled via environment variables (`SMTP_HOST`, `WEBPUSH_ENDPOINT`, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`). Both the `/channels` API and the UI clearly label whether each channel is `Simulated` or `Live`. No external message is sent unless a live provider is explicitly configured.
 
 ## Local development (Windows)
 

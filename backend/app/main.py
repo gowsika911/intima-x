@@ -1,4 +1,6 @@
+import asyncio
 import hmac
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from typing import Annotated
 from uuid import uuid4
@@ -13,12 +15,13 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
+from .channels import describe_channels
 from .config import Settings, get_settings
 from .db import Database
 from .embeddings import embed_text
 from .router import deliver
 from .security import create_access_token, decode_access_token, hash_password, verify_password
-from .service import process_alert, release_held
+from .service import process_alert, release_held, run_escalations, run_retries, send_daily_digest
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -50,6 +53,11 @@ class QuietHoursIn(BaseModel):
     quiet_end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+class PreferencesIn(QuietHoursIn):
+    digest_enabled: bool = True
+    escalation_delay_seconds: int = Field(default=300, ge=1, le=86400)
+
+
 class FeedbackIn(BaseModel):
     corrected_urgency: str = Field(pattern="^(critical|high|normal|low)$")
     comment: str | None = Field(default=None, max_length=500)
@@ -62,7 +70,31 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     db = Database(db_path or database_url or config.database_url,
                   create_schema=create_schema or legacy)
     limiter = Limiter(key_func=get_remote_address)
-    app = FastAPI(title="Intima-X API", version="1.1.0")
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        stop_event = asyncio.Event()
+        task: asyncio.Task[None] | None = None
+        if not legacy and config.worker_interval_seconds > 0:
+            async def _worker_loop() -> None:
+                while not stop_event.is_set():
+                    with suppress(Exception):
+                        now = datetime.now()
+                        run_escalations(db, now, settings=config)
+                        run_retries(db, now, settings=config)
+                    with suppress(asyncio.TimeoutError):
+                        await asyncio.wait_for(
+                            stop_event.wait(), timeout=config.worker_interval_seconds
+                        )
+
+            task = asyncio.create_task(_worker_loop())
+        try:
+            yield
+        finally:
+            stop_event.set()
+            if task is not None:
+                await task
+
+    app = FastAPI(title="Intima-X API", version="1.2.0", lifespan=lifespan)
     app.state.db = db
     app.state.limiter = limiter
     def _rate_limit_handler(request: Request, exc: Exception) -> Response:
@@ -164,7 +196,8 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     def list_alerts(
         urgency: str | None = Query(default=None, pattern="^(critical|high|normal|low)$"),
         status: str | None = Query(
-            default=None, pattern="^(received|delivered|failed|held|suppressed)$"
+            default=None,
+            pattern="^(received|delivered|failed|held|suppressed|digest_pending|digested)$",
         ),
         limit: int = Query(default=100, ge=1, le=200),
         user_id: str = Depends(current_user),
@@ -225,13 +258,39 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
             raise HTTPException(404, "Alert not found")
         return updated | {"retry_result": status}
 
+    @app.get("/channels")
+    def list_channels(user_id: str = Depends(current_user)):
+        return describe_channels(config)
+
     @app.put("/users/me/quiet-hours")
     def set_quiet_hours(payload: QuietHoursIn, user_id: str = Depends(current_user)):
         return db.set_quiet_hours(user_id, payload.quiet_start, payload.quiet_end)
 
+    @app.put("/users/me/preferences")
+    def set_preferences(payload: PreferencesIn, user_id: str = Depends(current_user)):
+        return db.set_preferences(
+            user_id,
+            quiet_start=payload.quiet_start,
+            quiet_end=payload.quiet_end,
+            digest_enabled=payload.digest_enabled,
+            escalation_delay_seconds=payload.escalation_delay_seconds,
+        )
+
     @app.post("/users/me/release")
     def release_user_alerts(now: datetime | None = None, user_id: str = Depends(current_user)):
-        return release_held(db, user_id, now or datetime.now())
+        return release_held(db, user_id, now or datetime.now(), settings=config)
+
+    @app.post("/users/me/digest")
+    def trigger_digest(now: datetime | None = None, user_id: str = Depends(current_user)):
+        return send_daily_digest(db, user_id, now or datetime.now(), settings=config)
+
+    @app.post("/workers/escalate")
+    def trigger_escalations(now: datetime | None = None, user_id: str = Depends(current_user)):
+        return run_escalations(db, now or datetime.now(), user_id=user_id, settings=config)
+
+    @app.post("/workers/retry")
+    def trigger_retries(now: datetime | None = None, user_id: str = Depends(current_user)):
+        return run_retries(db, now or datetime.now(), user_id=user_id, settings=config)
 
     if legacy:
         @app.put("/users/{user_id}/quiet-hours")

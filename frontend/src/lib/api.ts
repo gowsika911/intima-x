@@ -1,6 +1,16 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
 
-export type UserProfile = { user_id: string; email: string; quiet_start: string; quiet_end: string; is_active: boolean }
+export type UserProfile = {
+  user_id: string
+  email: string
+  quiet_start: string
+  quiet_end: string
+  digest_enabled?: boolean
+  escalation_delay_seconds?: number
+  is_active: boolean
+}
+export type ChannelStatus = { channel: string; mode: string; simulated: boolean }
+export type DigestResult = { count: number; status: string; alert_ids: number[]; channel: string | null }
 export type AuthResponse = { access_token: string; token_type: 'bearer'; user: UserProfile }
 export type AlertFeedbackSummary = {
   id: number
@@ -12,9 +22,11 @@ export type AlertRecord = {
   id: number; user_id: string; source: string; text: string
   urgency: 'critical' | 'high' | 'normal' | 'low'
   matched_rule: string | null; needs_ml: boolean
-  status: 'received' | 'delivered' | 'failed' | 'held' | 'suppressed'
+  status: 'received' | 'delivered' | 'failed' | 'held' | 'suppressed' | 'digest_pending' | 'digested'
   duplicate_of: number | null; dedupe_kind: string | null; received_at: string
   delivered_via: string | null; acknowledged_at?: string | null
+  escalation_step?: number; next_escalation_at?: string | null
+  retry_count?: number; next_retry_at?: string | null
   latest_feedback?: AlertFeedbackSummary | null
 }
 export type DeliveryAttempt = { channel: string; status: 'failed' | 'delivered'; error: string | null; attempted_at: string; alert: AlertRecord }
@@ -84,3 +96,17 @@ export function submitAlertFeedback(
   })
 }
 export function updateQuietHours(payload: { quiet_start: string; quiet_end: string }): Promise<UserProfile> { return apiRequest<UserProfile>('/users/me/quiet-hours', { method: 'PUT', body: JSON.stringify(payload) }) }
+export function updatePreferences(payload: {
+  quiet_start: string
+  quiet_end: string
+  digest_enabled: boolean
+  escalation_delay_seconds: number
+}): Promise<UserProfile> {
+  return apiRequest<UserProfile>('/users/me/preferences', { method: 'PUT', body: JSON.stringify(payload) })
+}
+export function getChannels(): Promise<ChannelStatus[]> {
+  return apiRequest<ChannelStatus[]>('/channels')
+}
+export function sendDailyDigest(): Promise<DigestResult> {
+  return apiRequest<DigestResult>('/users/me/digest', { method: 'POST' })
+}

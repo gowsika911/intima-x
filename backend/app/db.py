@@ -56,6 +56,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     quiet_start: Mapped[str] = mapped_column(String(5), default=DEFAULT_QUIET_START)
     quiet_end: Mapped[str] = mapped_column(String(5), default=DEFAULT_QUIET_END)
+    digest_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    escalation_delay_seconds: Mapped[int] = mapped_column(Integer, default=300)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -78,6 +80,11 @@ class Alert(Base):
     received_at: Mapped[datetime] = mapped_column(DateTime)
     delivered_via: Mapped[str | None] = mapped_column(String(20), nullable=True)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    escalation_step: Mapped[int] = mapped_column(Integer, default=0)
+    next_escalation_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0)
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    digest_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(EmbeddingVector(384), nullable=True)
 
 
@@ -111,7 +118,13 @@ def _alert_dict(row: Alert, latest_feedback: dict | None = None) -> dict:
         for column in row.__table__.columns
         if column.name != "embedding"
     }
-    for key in ("received_at", "acknowledged_at"):
+    for key in (
+        "received_at",
+        "acknowledged_at",
+        "next_escalation_at",
+        "next_retry_at",
+        "digest_sent_at",
+    ):
         data[key] = data[key].isoformat() if data[key] else None
     data["simulate_failures"] = ",".join(data["simulate_failures"] or [])
     data["latest_feedback"] = latest_feedback
@@ -148,8 +161,15 @@ class Database:
 
     @staticmethod
     def user_dict(user: User) -> dict:
-        return {"user_id": user.user_id, "email": user.email, "quiet_start": user.quiet_start,
-                "quiet_end": user.quiet_end, "is_active": user.is_active}
+        return {
+            "user_id": user.user_id,
+            "email": user.email,
+            "quiet_start": user.quiet_start,
+            "quiet_end": user.quiet_end,
+            "digest_enabled": user.digest_enabled,
+            "escalation_delay_seconds": user.escalation_delay_seconds,
+            "is_active": user.is_active,
+        }
 
     def create_user(self, user_id: str, email: str, password_hash: str) -> dict:
         with self._session() as session:
@@ -183,6 +203,27 @@ class Database:
                 session.add(user)
             user.quiet_start = start
             user.quiet_end = end
+            session.flush()
+            return self.user_dict(user)
+
+    def set_preferences(
+        self,
+        user_id: str,
+        *,
+        quiet_start: str,
+        quiet_end: str,
+        digest_enabled: bool,
+        escalation_delay_seconds: int,
+    ) -> dict:
+        with self._session() as session:
+            user = session.get(User, user_id)
+            if user is None:
+                user = User(user_id=user_id, email=f"{user_id}@legacy.invalid", password_hash="!")
+                session.add(user)
+            user.quiet_start = quiet_start
+            user.quiet_end = quiet_end
+            user.digest_enabled = digest_enabled
+            user.escalation_delay_seconds = escalation_delay_seconds
             session.flush()
             return self.user_dict(user)
 
@@ -335,8 +376,46 @@ class Database:
                 return None
             if alert.acknowledged_at is None:
                 alert.acknowledged_at = at
+            alert.next_escalation_at = None
             session.flush()
             return _alert_dict(alert)
+
+    def due_escalations(self, now: datetime, user_id: str | None = None) -> list[dict]:
+        with self._session() as session:
+            query = select(Alert).where(
+                Alert.acknowledged_at.is_(None),
+                Alert.next_escalation_at.is_not(None),
+                Alert.next_escalation_at <= now,
+                Alert.status == "delivered",
+            )
+            if user_id is not None:
+                query = query.where(Alert.user_id == user_id)
+            rows = session.scalars(query.order_by(Alert.id)).all()
+            return [_alert_dict(row) for row in rows]
+
+    def due_retries(
+        self, now: datetime, max_retries: int, user_id: str | None = None
+    ) -> list[dict]:
+        with self._session() as session:
+            query = select(Alert).where(
+                Alert.status == "failed",
+                Alert.next_retry_at.is_not(None),
+                Alert.next_retry_at <= now,
+                Alert.retry_count < max_retries,
+            )
+            if user_id is not None:
+                query = query.where(Alert.user_id == user_id)
+            rows = session.scalars(query.order_by(Alert.id)).all()
+            return [_alert_dict(row) for row in rows]
+
+    def pending_digest_alerts(self, user_id: str) -> list[dict]:
+        with self._session() as session:
+            rows = session.scalars(
+                select(Alert)
+                .where(Alert.user_id == user_id, Alert.status == "digest_pending")
+                .order_by(Alert.id)
+            ).all()
+            return [_alert_dict(row) for row in rows]
 
     def add_feedback(
         self,
