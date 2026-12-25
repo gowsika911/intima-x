@@ -522,11 +522,11 @@
 .ix-auth-container {
   flex: 1;
   width: 100%;
-  max-width: 1140px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: var(--ix-space-32) var(--ix-gutter-desktop);
+  padding: var(--ix-space-24) var(--ix-gutter-desktop);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
   gap: var(--ix-space-48);
   align-items: center;
 }
@@ -534,7 +534,7 @@
 @media (max-width: 900px) {
   .ix-auth-container {
     grid-template-columns: 1fr;
-    gap: var(--ix-space-32);
+    gap: var(--ix-space-24);
     padding: var(--ix-space-24);
   }
 }
@@ -582,13 +582,18 @@
 
 .ix-auth-card {
   width: 100%;
-  padding: var(--ix-space-32);
+  padding: var(--ix-space-24);
 }
 
 .ix-auth-form {
   display: flex;
   flex-direction: column;
-  gap: var(--ix-space-16);
+  gap: 12px;
+}
+
+.ix-auth-card .ix-input {
+  height: 42px;
+  font-size: 14px;
 }
 
 .ix-auth-row {
