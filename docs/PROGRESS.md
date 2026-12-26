@@ -1,6 +1,6 @@
 # Intima-X Development Progress
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## Step 1 Verification Complete
 
@@ -27,6 +27,8 @@ Last updated: 2026-12-25
 | 6 - Escalation, digest, backoff & adapters | Implemented on `phase-6-escalation-digest-adapters` | Verified `0004_escalation_digest_backoff` on PostgreSQL, 37 pytest tests, ruff, mypy, frontend lint/build, and Settings/Deliveries UI |
 | 7 - Held-out evaluation, load test & security | Implemented on `phase-7-evaluation-security-loadtest` | Verified 39 pytest tests, ruff, mypy, 48-row synthetic holdout evaluation (`docs/EVALUATION.md`), CORS/secret hardening, and 100-req HTTP benchmark (`k6` script ready; `k6` CLI not installed locally) |
 | 8 - Final UI QA, README & Review Notes | Implemented on `phase-a..d` (`phase-d-qa`) | Verified `oxlint` (0 warnings/errors), Vitest (5 passed), Playwright + axe-core (passed across 1440/1024/768/390 px), `README.md` screenshots, and `docs/REVIEW_NOTES.md` |
+| 9 - Webhooks, Custom Rules, FCM/Twilio & Encryption | Merged to `main` (`e85bcab`) | Verified `0005_integrations_rules_devices` on PostgreSQL, `ruff`, `mypy`, 44 pytest tests, and frontend `oxlint` / `vitest` / `vite build` |
+| 10 - Android NotificationListenerService Client | Merged to `main` (`f7f96b6`) | Kotlin Android Studio project added in `android/`; APK build requires Android Studio / Android SDK |
 
 ## Local verification commands (Windows)
 
