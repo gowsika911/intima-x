@@ -1,11 +1,86 @@
 /* Intima-X Editorial Glassmorphic SaaS Landing Page */
 
 .lp-root {
+  position: relative;
   min-height: 100vh;
   background: var(--base-bg);
   color: var(--ink-dark);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: clip;
+}
+
+.lp-ribbon-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.lp-ribbon {
+  position: absolute;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(10, 149, 240, 0) 0%,
+    rgba(10, 149, 240, 0.09) 35%,
+    rgba(10, 108, 220, 0.12) 65%,
+    rgba(10, 108, 220, 0) 100%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.7);
+  filter: blur(1px);
+  will-change: transform;
+}
+
+.lp-ribbon-a {
+  width: 140vw;
+  height: 96px;
+  top: 22%;
+  left: -20vw;
+  transform: rotate(-8deg);
+  animation: lp-ribbon-float-a 18s ease-in-out infinite;
+}
+
+.lp-ribbon-b {
+  width: 140vw;
+  height: 72px;
+  top: 56%;
+  left: -20vw;
+  transform: rotate(6deg);
+  animation: lp-ribbon-float-b 22s ease-in-out infinite;
+}
+
+.lp-ribbon-c {
+  width: 130vw;
+  height: 112px;
+  top: 82%;
+  left: -15vw;
+  transform: rotate(-5deg);
+  animation: lp-ribbon-float-a 26s ease-in-out infinite reverse;
+}
+
+@keyframes lp-ribbon-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-8deg);
+  }
+  50% {
+    transform: translate3d(24px, -18px, 0) rotate(-6deg);
+  }
+}
+
+@keyframes lp-ribbon-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(6deg);
+  }
+  50% {
+    transform: translate3d(-24px, 16px, 0) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-ribbon {
+    animation: none;
+  }
 }
 
 .lp-nav-container {
@@ -503,6 +578,8 @@
 
 /* Sections shared + Scroll Reveal */
 .lp-section {
+  position: relative;
+  z-index: 1;
   padding: 80px 0;
   scroll-margin-top: 80px;
 }
@@ -539,57 +616,123 @@
   line-height: 1.6;
 }
 
-/* 3. Features 4-Scene Product Reel */
-.reel-shell {
+/* 3. Features 4-Stage Pipeline Rail */
+.pipeline-shell {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.pipeline-rail {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(10, 31, 92, 0.08);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 12px 32px rgba(10, 31, 92, 0.05);
+}
+
+.pipeline-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(10, 31, 92, 0.07);
+}
+
+.pipeline-rail-head > span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.pipeline-nodes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pipeline-node {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.pipeline-node:hover {
+  background: rgba(233, 243, 255, 0.7);
+}
+
+.pipeline-node.active {
+  background: #ffffff;
+  border-color: rgba(10, 108, 220, 0.28);
+  box-shadow: 0 6px 18px rgba(10, 108, 220, 0.08);
+}
+
+.pipeline-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--base-muted);
+  color: var(--ink-mid);
+}
+
+.pipeline-node.active .pipeline-step-num {
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-light));
+  color: #ffffff;
+}
+
+.pipeline-node-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.pipeline-node-copy small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.pipeline-inspector {
   background: var(--base-card);
   border: 1px solid rgba(10, 31, 92, 0.08);
   border-radius: 22px;
   box-shadow: 0 16px 40px rgba(10, 31, 92, 0.06);
-  padding: 24px;
-}
-
-.reel-topbar {
+  padding: 28px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid rgba(10, 31, 92, 0.07);
+  flex-direction: column;
+  gap: 20px;
+  animation: lp-fade-slide 0.28s ease;
 }
 
-.reel-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.reel-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(10, 31, 92, 0.1);
-  background: var(--base-bg);
-  color: var(--ink-mid);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.reel-tab span {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
-  opacity: 0.7;
-}
-
-.reel-tab.active {
-  background: var(--brand-tint);
-  color: var(--brand-primary);
-  border-color: rgba(10, 108, 220, 0.3);
+@media (max-width: 960px) {
+  .pipeline-shell {
+    grid-template-columns: 1fr;
+  }
 }
 
 .reel-play-btn {

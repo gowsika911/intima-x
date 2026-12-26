@@ -32,6 +32,8 @@ export const STRINGS = {
     alerts: 'Alerts',
     deliveries: 'Delivery log',
     feedback: 'Feedback',
+    customRules: 'Custom rules',
+    webhooks: 'Webhooks',
     settings: 'Settings',
     signOut: 'Sign out',
   },

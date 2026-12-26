@@ -128,6 +128,11 @@ export default function LandingPage() {
 
   return (
     <div className="lp-root">
+      <div className="lp-ribbon-layer" aria-hidden="true">
+        <div className="lp-ribbon lp-ribbon-a" />
+        <div className="lp-ribbon lp-ribbon-b" />
+        <div className="lp-ribbon lp-ribbon-c" />
+      </div>
       {/* 1. Sticky 3-Column Symmetric Navbar */}
       <header className="lp-header">
         <div className="lp-nav-container lp-nav-grid">

@@ -7,6 +7,8 @@ import {
   MessageSquareText,
   Send,
   Settings,
+  SlidersHorizontal,
+  Webhook,
 } from 'lucide-react'
 import { Sidebar, Topbar, type SidebarNavItem } from './ui'
 import { STRINGS } from '../content/strings'
@@ -18,6 +20,8 @@ const navItems: SidebarNavItem[] = [
   { to: '/app/alerts', label: STRINGS.nav.alerts, icon: <Bell size={20} strokeWidth={2} /> },
   { to: '/app/deliveries', label: STRINGS.nav.deliveries, icon: <Activity size={20} strokeWidth={2} /> },
   { to: '/app/feedback', label: STRINGS.nav.feedback, icon: <MessageSquareText size={20} strokeWidth={2} /> },
+  { to: '/app/rules', label: STRINGS.nav.customRules, icon: <SlidersHorizontal size={20} strokeWidth={2} /> },
+  { to: '/app/webhooks', label: STRINGS.nav.webhooks, icon: <Webhook size={20} strokeWidth={2} /> },
   { to: '/app/settings', label: STRINGS.nav.settings, icon: <Settings size={20} strokeWidth={2} /> },
 ]
 
@@ -27,6 +31,8 @@ const pageMeta: Record<string, { title: string; subtitle: string }> = {
   '/app/alerts': { title: STRINGS.nav.alerts, subtitle: 'Filter, acknowledge, retry, and correct urgency' },
   '/app/deliveries': { title: STRINGS.nav.deliveries, subtitle: 'Channel attempts and adapter mode' },
   '/app/feedback': { title: STRINGS.nav.feedback, subtitle: 'Reviewed urgency corrections for classification' },
+  '/app/rules': { title: STRINGS.nav.customRules, subtitle: 'Personal keyword rules applied before ML and Ollama' },
+  '/app/webhooks': { title: STRINGS.nav.webhooks, subtitle: 'Optional ingestion endpoint and scoped API keys' },
   '/app/settings': { title: STRINGS.nav.settings, subtitle: 'Quiet hours, escalation, digest, and channels' },
 }
 

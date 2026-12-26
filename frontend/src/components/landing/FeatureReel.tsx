@@ -47,7 +47,14 @@ function testKeywordRule(text: string): { urgency: 'critical' | 'high' | 'normal
   for (const r of LOW_RULES) {
     if (lower.includes(r)) return { urgency: 'low', note: `Rule matched: "${r}"` }
   }
-  return { urgency: 'normal', note: 'No keyword rule matched (routed to ML / fallback)' }
+  return { urgency: 'normal', note: 'No keyword rule matched (routed to ML / RAG / fallback)' }
+}
+
+const STAGE_TITLES: Record<string, string> = {
+  triage: 'Urgency Triage',
+  dedupe: 'Semantic Deduplication',
+  quiet: 'Quiet Hours & Digest',
+  routing: 'Fallback & Escalation',
 }
 
 export function FeatureReel() {
@@ -69,63 +76,52 @@ export function FeatureReel() {
 
   return (
     <div
-      className="reel-shell"
+      className="pipeline-shell"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="reel-topbar">
-        <div className="reel-tabs" role="tablist" aria-label="Product workflow scenes">
-          {REEL_SCENES.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={activeIndex === idx}
-              className={`reel-tab ${activeIndex === idx ? 'active' : ''}`}
-              onClick={() => setActiveIndex(idx)}
-            >
-              <span>0{idx + 1}</span>
-              {item.id === 'triage'
-                ? 'Urgency Triage'
-                : item.id === 'dedupe'
-                  ? 'Deduplication'
-                  : item.id === 'quiet'
-                    ? 'Quiet Hours'
-                    : 'Fallback Router'}
-            </button>
-          ))}
+      <div className="pipeline-rail" role="tablist" aria-label="Notification pipeline stages">
+        <div className="pipeline-rail-head">
+          <span>PIPELINE STAGES</span>
+          <button
+            type="button"
+            className="reel-play-btn"
+            aria-label={playing ? 'Pause pipeline preview' : 'Play pipeline preview'}
+            onClick={() => setPlaying((p) => !p)}
+          >
+            {playing ? <Pause size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={2} />}
+            <span>{playing ? (hovered ? 'Paused' : 'Auto') : 'Paused'}</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="reel-play-btn"
-          aria-label={playing ? 'Pause reel' : 'Play reel'}
-          onClick={() => setPlaying((p) => !p)}
-        >
-          {playing ? <Pause size={16} strokeWidth={2} /> : <Play size={16} strokeWidth={2} />}
-          <span>{playing ? (hovered ? 'Paused on hover' : 'Pause') : 'Play'}</span>
-        </button>
+        <div className="pipeline-nodes">
+          {REEL_SCENES.map((item, idx) => {
+            const isActive = activeIndex === idx
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`pipeline-node ${isActive ? 'active' : ''}`}
+                onClick={() => setActiveIndex(idx)}
+              >
+                <span className="pipeline-step-num">0{idx + 1}</span>
+                <div className="pipeline-node-copy">
+                  <strong>{STAGE_TITLES[item.id] ?? item.title}</strong>
+                  <small>{item.badgeLabel}</small>
+                </div>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
-      <div className="reel-stage" key={scene.id}>
+      <div className="pipeline-inspector" key={scene.id}>
         <div className="reel-copy">
           <span className="reel-kicker">{scene.kicker}</span>
           <h3>{scene.title}</h3>
           <p>{scene.description}</p>
-
-          <div className="reel-probe">
-            <label htmlFor="reel-probe-input">Try keyword triage (EN / Tamil / Tanglish)</label>
-            <div className="reel-probe-row">
-              <input
-                id="reel-probe-input"
-                value={probeText}
-                onChange={(event) => setProbeText(event.target.value)}
-                placeholder="Type an alert message"
-              />
-              <Badge variant={probe.urgency} />
-            </div>
-            <small>{probe.note}</small>
-          </div>
         </div>
 
         <div className="reel-preview-card">
@@ -153,6 +149,20 @@ export function FeatureReel() {
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="reel-probe">
+          <label htmlFor="reel-probe-input">Try keyword triage (EN / Tamil / Tanglish)</label>
+          <div className="reel-probe-row">
+            <input
+              id="reel-probe-input"
+              value={probeText}
+              onChange={(event) => setProbeText(event.target.value)}
+              placeholder="Type an alert message"
+            />
+            <Badge variant={probe.urgency} />
+          </div>
+          <small>{probe.note}</small>
         </div>
       </div>
     </div>

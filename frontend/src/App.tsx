@@ -8,6 +8,8 @@ import SendAlertPage from './pages/SendAlertPage'
 import AlertsPage from './pages/AlertsPage'
 import DeliveriesPage from './pages/DeliveriesPage'
 import FeedbackPage from './pages/FeedbackPage'
+import CustomRulesPage from './pages/CustomRulesPage'
+import WebhooksPage from './pages/WebhooksPage'
 import SettingsPage from './pages/SettingsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import { hasAccessToken } from './lib/api'
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="alerts" element={<AlertsPage />} />
           <Route path="deliveries" element={<DeliveriesPage />} />
           <Route path="feedback" element={<FeedbackPage />} />
+          <Route path="rules" element={<CustomRulesPage />} />
+          <Route path="webhooks" element={<WebhooksPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

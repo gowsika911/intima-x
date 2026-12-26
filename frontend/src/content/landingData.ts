@@ -61,18 +61,18 @@ export const USE_CASES_RIGHT: UseCaseItem[] = [
 export const REEL_SCENES: ReelScene[] = [
   {
     id: 'triage',
-    kicker: 'SCENE 01 · URGENCY TRIAGE',
+    kicker: 'STAGE 01 · URGENCY TRIAGE',
     title: 'Classify English, Tamil, and Tanglish alerts',
     description:
-      'Deterministic keyword rules run first, followed by TF-IDF + Logistic Regression and optional Ollama with pgvector feedback retrieval.',
+      'User-defined custom rules and predefined keywords run first, followed by TF-IDF + Logistic Regression, semantic RAG feedback, and optional local Ollama.',
     badge: 'critical',
     badgeLabel: 'Critical',
     sampleText: 'Avasaram: primary database node unreachable',
     sampleMeta: 'Matched rule: avasaram · 2 ms',
     steps: [
-      { label: 'Rule match', detail: 'Matched "avasaram" -> Critical', status: 'done' },
-      { label: 'ML / RAG standby', detail: 'TF-IDF + pgvector feedback ready', status: 'active' },
-      { label: 'Safe fallback', detail: 'Defaults to Normal if models time out', status: 'done' },
+      { label: 'Custom & core rules', detail: 'Matched "avasaram" -> Critical', status: 'done' },
+      { label: 'ML / pgvector RAG', detail: 'TF-IDF + feedback similarity >= 0.88', status: 'active' },
+      { label: 'Local Ollama fallback', detail: 'Defaults to Normal if models are offline', status: 'done' },
     ],
   },
   {
@@ -109,18 +109,18 @@ export const REEL_SCENES: ReelScene[] = [
   },
   {
     id: 'routing',
-    kicker: 'SCENE 04 · FALLBACK & ESCALATION',
+    kicker: 'STAGE 04 · FALLBACK & ESCALATION',
     title: 'Deliver across Push, SMS, and Email',
     description:
-      'When Push fails or an urgent alert remains unacknowledged, Intima-X walks your channel chain with exponential backoff retries.',
+      'When Push fails or an urgent alert remains unacknowledged, Intima-X walks your channel chain (FCM/Web Push, Twilio/Telegram SMS, SMTP Email) with backoff retries.',
     badge: 'delivered',
     badgeLabel: 'Delivered via SMS',
     sampleText: 'Payment gateway timeout on checkout cluster',
     sampleMeta: 'Push failed -> escalated to SMS in 120s',
     steps: [
-      { label: 'Push attempt', detail: 'Simulated Push unavailable', status: 'done' },
-      { label: 'SMS fallback', detail: 'Delivered via SMS / Telegram adapter', status: 'active' },
-      { label: 'Email tier', detail: 'Standby if unacknowledged', status: 'done' },
+      { label: 'Push attempt', detail: 'FCM / Web Push / Simulated adapter', status: 'done' },
+      { label: 'SMS fallback', detail: 'Twilio / Telegram / Simulated adapter', status: 'active' },
+      { label: 'Email tier', detail: 'SMTP / Simulated standby on escalation', status: 'done' },
     ],
   },
 ]
@@ -128,27 +128,27 @@ export const REEL_SCENES: ReelScene[] = [
 export const SECURITY_ROWS: SecurityRow[] = [
   {
     id: 'auth',
-    title: 'Argon2id password hashing and short-lived JWT sessions',
+    title: 'Argon2id password hashing and HS256 JWT sessions',
     summary:
-      'User passwords are hashed with Argon2id via pwdlib. Workspace endpoints require a signed HS256 bearer token, and production refuses weak or placeholder secrets.',
+      'User passwords are hashed with Argon2id via pwdlib. Workspace routes enforce signed bearer tokens, and production refuses weak or placeholder secrets.',
   },
   {
     id: 'isolation',
-    title: 'Strict account-scoped alert and delivery isolation',
+    title: 'Account-scoped isolation and optional Fernet encryption at rest',
     summary:
-      'Every alert, delivery attempt, quiet-hours rule, and feedback vector is filtered by authenticated user_id. Cross-account lookups return 404.',
+      'Every alert, rule, API key, and feedback vector is scoped by user_id. When DATA_ENCRYPTION_KEY is set, alert text is encrypted with Fernet before storage.',
   },
   {
     id: 'ingest',
-    title: 'Constant-time API key ingestion and SlowAPI rate limits',
+    title: 'SHA-256 webhook keys, hmac verification, and SlowAPI rate limits',
     summary:
-      'External producers authenticate with X-API-Key validated via hmac.compare_digest, protected by per-route rate limits on auth and ingestion.',
+      'Per-user webhook keys are stored as SHA-256 hashes (shown once at creation), global ingestion keys use hmac.compare_digest, and auth/ingest routes are rate-limited.',
   },
   {
     id: 'cors',
-    title: 'Explicit CORS allowlists and hardened HTTP headers',
+    title: 'Strict CORS allowlists, headers, and local Ollama privacy',
     summary:
-      'Wildcard CORS origins are stripped automatically and rejected in production, paired with nosniff, X-Frame-Options DENY, and strict referrer policies.',
+      'Wildcard CORS origins are stripped in production alongside nosniff and X-Frame-Options DENY headers. Optional Ollama inference runs locally so alert text stays private.',
   },
 ]
 
