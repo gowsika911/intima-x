@@ -848,6 +848,41 @@ html {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(12, 36, 97, 0.08);
   box-shadow: 0 10px 26px rgba(12, 36, 97, 0.05);
+  animation: lp-workflow-float 3.6s ease-in-out infinite;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  will-change: transform;
+}
+
+.lp-workflow-card:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.lp-workflow-card:nth-child(2) {
+  animation-delay: 0.5s;
+}
+
+.lp-workflow-card:nth-child(3) {
+  animation-delay: 1s;
+}
+
+.lp-workflow-card:nth-child(4) {
+  animation-delay: 1.5s;
+}
+
+.lp-workflow-card:hover {
+  animation-play-state: paused;
+  transform: translateY(-8px);
+  border-color: rgba(8, 127, 229, 0.28);
+  box-shadow: 0 18px 36px rgba(8, 127, 229, 0.14);
+}
+
+@keyframes lp-workflow-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 .lp-workflow-top {
@@ -1270,7 +1305,8 @@ html {
     scroll-behavior: auto;
   }
   .lp-radar-ring,
-  .lp-scroll-cue {
+  .lp-scroll-cue,
+  .lp-workflow-card {
     animation: none;
   }
 }
