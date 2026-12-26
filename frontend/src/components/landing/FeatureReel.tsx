@@ -97,13 +97,15 @@ export function FeatureReel() {
         <div className="pipeline-nodes">
           {REEL_SCENES.map((item, idx) => {
             const isActive = activeIndex === idx
+            const isDone = idx < activeIndex
+            const stateClass = isActive ? 'active' : isDone ? 'done' : 'pending'
             return (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                className={`pipeline-node ${isActive ? 'active' : ''}`}
+                className={`pipeline-node ${stateClass}`}
                 onClick={() => setActiveIndex(idx)}
               >
                 <span className="pipeline-step-num">0{idx + 1}</span>
@@ -137,9 +139,9 @@ export function FeatureReel() {
             {scene.steps.map((step) => (
               <div className={`reel-step-row ${step.status}`} key={step.label}>
                 <CheckCircle2
-                  size={18}
+                  size={16}
                   strokeWidth={2}
-                  color={step.status === 'active' ? 'var(--accent)' : 'var(--brand-primary)'}
+                  color={step.status === 'active' ? '#087FE5' : '#059669'}
                   aria-hidden="true"
                 />
                 <div>
