@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Intima-X Listener</string>
+    <string name="listener_service_name">Intima-X Notification Listener</string>
+</resources>
