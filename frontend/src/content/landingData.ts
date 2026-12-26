@@ -24,6 +24,12 @@ export type UseCaseCardItem = {
   description: string
 }
 
+export type SecurityRow = {
+  id: string
+  title: string
+  summary: string
+}
+
 export type SecurityPillarItem = {
   id: string
   title: string
@@ -158,6 +164,33 @@ export const USE_CASE_CARDS: UseCaseCardItem[] = [
     title: 'Urgent business communications',
     description:
       'Repeated monitoring chatter is collapsed within 30 minutes while genuine client escalations reach the right channel.',
+  },
+]
+
+export const SECURITY_ROWS: SecurityRow[] = [
+  {
+    id: 'auth',
+    title: 'Argon2id password hashing and HS256 JWT sessions',
+    summary:
+      'User passwords are hashed with Argon2id via pwdlib. Workspace routes enforce signed bearer tokens, and production refuses weak or placeholder secrets.',
+  },
+  {
+    id: 'isolation',
+    title: 'Account-scoped isolation and optional Fernet encryption at rest',
+    summary:
+      'Every alert, rule, API key, and feedback vector is scoped by user_id. When DATA_ENCRYPTION_KEY is set, alert text is encrypted with Fernet before storage.',
+  },
+  {
+    id: 'ingest',
+    title: 'SHA-256 webhook keys, hmac verification, and SlowAPI rate limits',
+    summary:
+      'Per-user webhook keys are stored as SHA-256 hashes (shown once at creation), global ingestion keys use hmac.compare_digest, and auth/ingest routes are rate-limited.',
+  },
+  {
+    id: 'cors',
+    title: 'Strict CORS allowlists, headers, and local Ollama privacy',
+    summary:
+      'Wildcard CORS origins are stripped in production alongside nosniff and X-Frame-Options DENY headers. Optional Ollama inference runs locally so alert text stays private.',
   },
 ]
 

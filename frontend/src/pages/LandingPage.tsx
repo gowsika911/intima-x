@@ -8,6 +8,7 @@ import {
   Bell,
   Briefcase,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Cpu,
   CreditCard,
@@ -21,7 +22,6 @@ import {
   ServerCrash,
   Shield,
   ShieldCheck,
-  Sliders,
   Sparkles,
 } from 'lucide-react'
 import { FeatureReel } from '../components/landing/FeatureReel'
@@ -30,7 +30,7 @@ import {
   EVALUATION_METRICS,
   FEATURE_CARDS,
   MODEL_COMPARISON_BARS,
-  SECURITY_PILLARS,
+  SECURITY_ROWS,
   USE_CASE_CARDS,
   WORKFLOW_STEPS,
 } from '../content/landingData'
@@ -57,13 +57,6 @@ const USE_CASE_ICONS = {
   business: <Briefcase size={20} strokeWidth={2} aria-hidden="true" />,
 } as const
 
-const SECURITY_ICONS = {
-  auth: <Lock size={18} strokeWidth={2} aria-hidden="true" />,
-  privacy: <Shield size={18} strokeWidth={2} aria-hidden="true" />,
-  encrypted: <ShieldCheck size={18} strokeWidth={2} aria-hidden="true" />,
-  preferences: <Sliders size={18} strokeWidth={2} aria-hidden="true" />,
-} as const
-
 const fadeUpProps = {
   initial: { opacity: 0, y: 18 },
   whileInView: { opacity: 1, y: 0 },
@@ -79,6 +72,7 @@ export default function LandingPage() {
 
   const [activeSection, setActiveSection] = useState('home')
   const [scrolled, setScrolled] = useState(false)
+  const [openSecurityId, setOpenSecurityId] = useState<string | null>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18)
@@ -400,67 +394,63 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* 6. Security Section (Light Blue) */}
+          {/* 6. Security Section (Light Blue - Original Split Accordion) */}
           <section className="lp-section lp-section-tinted" id="security" data-spy>
-            <div className="lp-container lp-security-split">
-              <motion.div className="lp-security-shield-card" {...fadeUpProps}>
-                <div className="lp-shield-visual" aria-hidden="true">
-                  <div className="lp-shield-ring" />
-                  <svg className="lp-shield-svg" viewBox="0 0 120 132" fill="none">
-                    <defs>
-                      <linearGradient id="secShieldGrad" x1="16" y1="8" x2="104" y2="124" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#42B9F5" />
-                        <stop offset="0.55" stopColor="#087FE5" />
-                        <stop offset="1" stopColor="#0C2461" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M60 8L16 26v34c0 30 19 56 44 64 25-8 44-34 44-64V26L60 8Z"
-                      fill="url(#secShieldGrad)"
-                      stroke="#FFFFFF"
-                      strokeWidth="3"
-                    />
-                    <path
-                      d="M44 66l11 11 22-24"
-                      stroke="#FFFFFF"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+            <div className="lp-container sec-split">
+              <motion.div className="sec-visual-card" {...fadeUpProps}>
+                <div className="sec-shield-badge">
+                  <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />
+                  Verified Security Architecture
                 </div>
-
                 <div>
-                  <span className="lp-section-kicker">SECURITY & PRIVACY</span>
-                  <h3>Account-scoped protection by default</h3>
-                  <p>
-                    Every database query, webhook key, and feedback vector is isolated by
-                    authenticated user ID, with optional Fernet encryption and local Ollama privacy.
+                  <h3 style={{ margin: '0 0 8px', color: '#0C2461', fontSize: 22 }}>
+                    Account-scoped by default
+                  </h3>
+                  <p style={{ margin: 0, color: '#334E7D', fontSize: 14, lineHeight: 1.6 }}>
+                    Every query, feedback vector, webhook key, and delivery attempt enforces
+                    strict user ownership and production secret validation.
                   </p>
                 </div>
-
                 <pre className="sec-code-block">
                   {`GET  /alerts          -> Bearer JWT (user_id)\nPOST /ingest          -> SHA-256 X-API-Key\nDATA_ENCRYPTION_KEY   -> Fernet enc:v1 at rest\nOLLAMA_MODEL          -> Local private inference`}
                 </pre>
               </motion.div>
 
-              <div className="lp-security-grid">
-                {SECURITY_PILLARS.map((item, idx) => (
-                  <motion.article
-                    key={item.id}
-                    className="lp-security-card"
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.35, delay: idx * 0.06 }}
-                  >
-                    <div className="lp-icon-box lp-icon-box-sm">
-                      {SECURITY_ICONS[item.id as keyof typeof SECURITY_ICONS]}
+              <div className="sec-accordion">
+                <div className="lp-section-head" style={{ marginBottom: 24 }}>
+                  <span className="lp-section-kicker">SECURITY & PRIVACY</span>
+                  <h2>Security and access control</h2>
+                  <p>Select any safeguard below to inspect how Intima-X protects your data.</p>
+                </div>
+
+                {SECURITY_ROWS.map((row) => {
+                  const expanded = openSecurityId === row.id
+                  return (
+                    <div className="sec-row" key={row.id}>
+                      <button
+                        type="button"
+                        className="sec-trigger"
+                        aria-expanded={expanded}
+                        onClick={() => setOpenSecurityId(expanded ? null : row.id)}
+                      >
+                        <span className="sec-trigger-left">
+                          <Lock size={18} strokeWidth={2} color="#087FE5" aria-hidden="true" />
+                          <span>{row.title}</span>
+                        </span>
+                        <ChevronDown
+                          size={18}
+                          strokeWidth={2}
+                          style={{
+                            transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.2s ease',
+                          }}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {expanded && <div className="sec-panel">{row.summary}</div>}
                     </div>
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                  </motion.article>
-                ))}
+                  )
+                })}
               </div>
             </div>
           </section>
