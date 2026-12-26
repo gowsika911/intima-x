@@ -1,4 +1,5 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
+export const INGEST_WEBHOOK_URL = `${API_BASE_URL}/ingest`
 
 export type UserProfile = {
   user_id: string
@@ -7,8 +8,25 @@ export type UserProfile = {
   quiet_end: string
   digest_enabled?: boolean
   escalation_delay_seconds?: number
+  phone_number?: string | null
+  fcm_token?: string | null
   is_active: boolean
 }
+export type UserRule = {
+  id: number
+  keyword: string
+  urgency: 'critical' | 'high' | 'normal' | 'low'
+  created_at: string
+}
+export type UserApiKey = {
+  id: number
+  label: string
+  key_prefix: string
+  is_active: boolean
+  created_at: string
+  last_used_at: string | null
+}
+export type CreatedApiKey = UserApiKey & { api_key: string }
 export type ChannelStatus = { channel: string; mode: string; simulated: boolean }
 export type DigestResult = { count: number; status: string; alert_ids: number[]; channel: string | null }
 export type AuthResponse = { access_token: string; token_type: 'bearer'; user: UserProfile }
@@ -108,6 +126,8 @@ export function updatePreferences(payload: {
   quiet_end: string
   digest_enabled: boolean
   escalation_delay_seconds: number
+  phone_number?: string | null
+  fcm_token?: string | null
 }): Promise<UserProfile> {
   return apiRequest<UserProfile>('/users/me/preferences', { method: 'PUT', body: JSON.stringify(payload) })
 }
@@ -116,4 +136,35 @@ export function getChannels(): Promise<ChannelStatus[]> {
 }
 export function sendDailyDigest(): Promise<DigestResult> {
   return apiRequest<DigestResult>('/users/me/digest', { method: 'POST' })
+}
+export function getRules(): Promise<UserRule[]> {
+  return apiRequest<UserRule[]>('/users/me/rules')
+}
+export function createRule(
+  keyword: string,
+  urgency: AlertRecord['urgency'],
+): Promise<UserRule> {
+  return apiRequest<UserRule>('/users/me/rules', {
+    method: 'POST',
+    body: JSON.stringify({ keyword, urgency }),
+  })
+}
+export function deleteRule(ruleId: number): Promise<{ deleted: boolean; id: number }> {
+  return apiRequest<{ deleted: boolean; id: number }>(`/users/me/rules/${ruleId}`, {
+    method: 'DELETE',
+  })
+}
+export function getApiKeys(): Promise<UserApiKey[]> {
+  return apiRequest<UserApiKey[]>('/users/me/api-keys')
+}
+export function createApiKey(label: string): Promise<CreatedApiKey> {
+  return apiRequest<CreatedApiKey>('/users/me/api-keys', {
+    method: 'POST',
+    body: JSON.stringify({ label }),
+  })
+}
+export function revokeApiKey(keyId: number): Promise<{ revoked: boolean; id: number }> {
+  return apiRequest<{ revoked: boolean; id: number }>(`/users/me/api-keys/${keyId}`, {
+    method: 'DELETE',
+  })
 }

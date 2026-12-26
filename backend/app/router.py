@@ -8,6 +8,14 @@ from .config import CHANNEL_CHAIN, Settings
 from .db import Database
 
 
+def _recipient_for_channel(user: dict, channel_name: str) -> str | None:
+    if channel_name == "push":
+        return user.get("fcm_token") or user.get("email")
+    if channel_name == "sms":
+        return user.get("phone_number") or user.get("email")
+    return user.get("email")
+
+
 def deliver(
     db: Database,
     alert: dict,
@@ -20,10 +28,10 @@ def deliver(
     failing = set(raw_failures.split(",")) if raw_failures else set()
     registry = get_channel_registry(settings)
     user = db.get_user(alert["user_id"])
-    recipient = user.get("email")
 
     for idx, channel_name in enumerate(CHANNEL_CHAIN[start_index:], start=start_index):
         adapter = registry[channel_name]
+        recipient = _recipient_for_channel(user, channel_name)
         try:
             adapter.send(
                 alert["user_id"],
@@ -65,7 +73,7 @@ def deliver_channel(
         adapter.send(
             alert["user_id"],
             alert["text"],
-            recipient=user.get("email"),
+            recipient=_recipient_for_channel(user, channel_name),
             fail=channel_name in failing,
         )
     except ChannelError as error:

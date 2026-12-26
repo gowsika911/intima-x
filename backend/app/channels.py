@@ -128,6 +128,94 @@ class WebPushChannel:
         return f"webpush delivered to {user_id}"
 
 
+class FcmPushChannel:
+    """Firebase Cloud Messaging (FCM) push adapter for mobile app notifications."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.name = "push"
+        self.mode = "fcm"
+        self.is_simulated = False
+        self._server_key = settings.fcm_server_key
+
+    def send(
+        self,
+        user_id: str,
+        text: str,
+        *,
+        recipient: str | None = None,
+        fail: bool = False,
+    ) -> str:
+        if fail:
+            raise ChannelError("fcm unavailable (injected failure)")
+        if not recipient or "@" in recipient:
+            raise ChannelError("No FCM device token configured for user")
+        try:
+            response = httpx.post(
+                "https://fcm.googleapis.com/fcm/send",
+                headers={
+                    "Authorization": f"key={self._server_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "to": recipient,
+                    "notification": {
+                        "title": "Intima-X Alert",
+                        "body": text[:200],
+                    },
+                    "data": {"user_id": user_id, "text": text},
+                },
+                timeout=8.0,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise ChannelError(f"FCM delivery failed: {exc}") from exc
+        return f"fcm delivered to {user_id}"
+
+
+class TwilioSmsChannel:
+    """Twilio SMS gateway adapter for cellular escalation alerts."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.name = "sms"
+        self.mode = "twilio"
+        self.is_simulated = False
+        self._account_sid = settings.twilio_account_sid
+        self._auth_token = settings.twilio_auth_token
+        self._from_number = settings.twilio_from_number
+
+    def send(
+        self,
+        user_id: str,
+        text: str,
+        *,
+        recipient: str | None = None,
+        fail: bool = False,
+    ) -> str:
+        if fail:
+            raise ChannelError("twilio unavailable (injected failure)")
+        if not recipient or "@" in recipient:
+            raise ChannelError("No phone number configured for user")
+        url = (
+            f"https://api.twilio.com/2010-04-01/Accounts/"
+            f"{self._account_sid}/Messages.json"
+        )
+        try:
+            response = httpx.post(
+                url,
+                auth=(self._account_sid, self._auth_token),
+                data={
+                    "From": self._from_number,
+                    "To": recipient,
+                    "Body": f"[Intima-X] {text[:320]}",
+                },
+                timeout=8.0,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise ChannelError(f"Twilio SMS delivery failed: {exc}") from exc
+        return f"twilio sms delivered to {recipient}"
+
+
 class TelegramChannel:
     """Telegram Bot API adapter (used for SMS/instant-message escalation slot)."""
 
@@ -164,14 +252,20 @@ class TelegramChannel:
 def get_channel_registry(settings: Settings | None = None) -> dict[str, ChannelAdapter]:
     """Build channel adapters from settings, defaulting each slot to SimulatedChannel."""
     cfg = settings or get_settings()
-    push: ChannelAdapter = (
-        WebPushChannel(cfg) if cfg.webpush_endpoint else SimulatedChannel("push")
-    )
-    sms: ChannelAdapter = (
-        TelegramChannel(cfg)
-        if cfg.telegram_bot_token and cfg.telegram_chat_id
-        else SimulatedChannel("sms")
-    )
+    if cfg.fcm_server_key:
+        push: ChannelAdapter = FcmPushChannel(cfg)
+    elif cfg.webpush_endpoint:
+        push = WebPushChannel(cfg)
+    else:
+        push = SimulatedChannel("push")
+
+    if cfg.twilio_account_sid and cfg.twilio_auth_token and cfg.twilio_from_number:
+        sms: ChannelAdapter = TwilioSmsChannel(cfg)
+    elif cfg.telegram_bot_token and cfg.telegram_chat_id:
+        sms = TelegramChannel(cfg)
+    else:
+        sms = SimulatedChannel("sms")
+
     email: ChannelAdapter = (
         SmtpEmailChannel(cfg) if cfg.smtp_host else SimulatedChannel("email")
     )

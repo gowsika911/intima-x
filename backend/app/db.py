@@ -20,7 +20,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from .config import DEFAULT_QUIET_END, DEFAULT_QUIET_START
+from .config import DEFAULT_QUIET_END, DEFAULT_QUIET_START, get_settings
+from .crypto import decrypt_text, encrypt_text
 from .embeddings import vector_cosine_similarity
 
 
@@ -58,6 +59,8 @@ class User(Base):
     quiet_end: Mapped[str] = mapped_column(String(5), default=DEFAULT_QUIET_END)
     digest_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     escalation_delay_seconds: Mapped[int] = mapped_column(Integer, default=300)
+    phone_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    fcm_token: Mapped[str | None] = mapped_column(String(512), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -112,12 +115,43 @@ class AlertFeedback(Base):
     embedding: Mapped[list[float] | None] = mapped_column(EmbeddingVector(384), nullable=True)
 
 
-def _alert_dict(row: Alert, latest_feedback: dict | None = None) -> dict:
+class UserApiKey(Base):
+    __tablename__ = "user_api_keys"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(80))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    key_prefix: Mapped[str] = mapped_column(String(16))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class UserRule(Base):
+    __tablename__ = "user_rules"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE"), index=True
+    )
+    keyword: Mapped[str] = mapped_column(String(100))
+    urgency: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+def _alert_dict(
+    row: Alert,
+    latest_feedback: dict | None = None,
+    encryption_key: str = "",
+) -> dict:
     data = {
         column.name: getattr(row, column.name)
         for column in row.__table__.columns
         if column.name != "embedding"
     }
+    if isinstance(data.get("text"), str):
+        data["text"] = decrypt_text(data["text"], encryption_key)
     for key in (
         "received_at",
         "acknowledged_at",
@@ -132,7 +166,15 @@ def _alert_dict(row: Alert, latest_feedback: dict | None = None) -> dict:
 
 
 class Database:
-    def __init__(self, url_or_path: str, create_schema: bool = False):
+    def __init__(
+        self,
+        url_or_path: str,
+        create_schema: bool = False,
+        encryption_key: str | None = None,
+    ):
+        self._encryption_key = (
+            get_settings().data_encryption_key if encryption_key is None else encryption_key
+        )
         if "://" not in url_or_path:
             path = Path(url_or_path)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -168,6 +210,8 @@ class Database:
             "quiet_end": user.quiet_end,
             "digest_enabled": user.digest_enabled,
             "escalation_delay_seconds": user.escalation_delay_seconds,
+            "phone_number": user.phone_number,
+            "fcm_token": user.fcm_token,
             "is_active": user.is_active,
         }
 
@@ -214,6 +258,8 @@ class Database:
         quiet_end: str,
         digest_enabled: bool,
         escalation_delay_seconds: int,
+        phone_number: str | None = None,
+        fcm_token: str | None = None,
     ) -> dict:
         with self._session() as session:
             user = session.get(User, user_id)
@@ -224,10 +270,16 @@ class Database:
             user.quiet_end = quiet_end
             user.digest_enabled = digest_enabled
             user.escalation_delay_seconds = escalation_delay_seconds
+            if phone_number is not None:
+                user.phone_number = phone_number.strip() or None
+            if fcm_token is not None:
+                user.fcm_token = fcm_token.strip() or None
             session.flush()
             return self.user_dict(user)
 
     def insert_alert(self, **fields: Any) -> int:
+        if isinstance(fields.get("text"), str) and self._encryption_key:
+            fields["text"] = encrypt_text(fields["text"], self._encryption_key)
         if isinstance(fields.get("simulate_failures"), str):
             fields["simulate_failures"] = [v for v in fields["simulate_failures"].split(",") if v]
         if isinstance(fields.get("needs_ml"), int):
@@ -256,7 +308,7 @@ class Database:
             if alert is None:
                 return None
             feedback = self._latest_feedback_for(session, alert.user_id, [alert.id])
-            return _alert_dict(alert, feedback.get(alert.id))
+            return _alert_dict(alert, feedback.get(alert.id), self._encryption_key)
 
     @staticmethod
     def _latest_feedback_for(
@@ -289,7 +341,7 @@ class Database:
             return [
                 {
                     "id": row.id,
-                    "text": row.text,
+                    "text": decrypt_text(row.text, self._encryption_key),
                     "fingerprint": row.fingerprint,
                     "embedding": row.embedding,
                 }
@@ -347,7 +399,7 @@ class Database:
             rows = session.scalars(select(Alert).where(
                 Alert.user_id == user_id, Alert.status == "held"
             ).order_by(Alert.id)).all()
-            return [_alert_dict(row) for row in rows]
+            return [_alert_dict(row, encryption_key=self._encryption_key) for row in rows]
 
     def add_attempt(
         self, alert_id: int, channel: str, status: str, error: str | None, at: str
@@ -378,7 +430,7 @@ class Database:
                 alert.acknowledged_at = at
             alert.next_escalation_at = None
             session.flush()
-            return _alert_dict(alert)
+            return _alert_dict(alert, encryption_key=self._encryption_key)
 
     def due_escalations(self, now: datetime, user_id: str | None = None) -> list[dict]:
         with self._session() as session:
@@ -391,7 +443,7 @@ class Database:
             if user_id is not None:
                 query = query.where(Alert.user_id == user_id)
             rows = session.scalars(query.order_by(Alert.id)).all()
-            return [_alert_dict(row) for row in rows]
+            return [_alert_dict(row, encryption_key=self._encryption_key) for row in rows]
 
     def due_retries(
         self, now: datetime, max_retries: int, user_id: str | None = None
@@ -406,7 +458,7 @@ class Database:
             if user_id is not None:
                 query = query.where(Alert.user_id == user_id)
             rows = session.scalars(query.order_by(Alert.id)).all()
-            return [_alert_dict(row) for row in rows]
+            return [_alert_dict(row, encryption_key=self._encryption_key) for row in rows]
 
     def pending_digest_alerts(self, user_id: str) -> list[dict]:
         with self._session() as session:
@@ -415,7 +467,7 @@ class Database:
                 .where(Alert.user_id == user_id, Alert.status == "digest_pending")
                 .order_by(Alert.id)
             ).all()
-            return [_alert_dict(row) for row in rows]
+            return [_alert_dict(row, encryption_key=self._encryption_key) for row in rows]
 
     def add_feedback(
         self,
@@ -458,7 +510,11 @@ class Database:
                 .limit(limit)
             ).all()
             return [
-                {"text": text, "corrected_urgency": urgency, "embedding": embedding}
+                {
+                    "text": decrypt_text(text, self._encryption_key),
+                    "corrected_urgency": urgency,
+                    "embedding": embedding,
+                }
                 for text, urgency, embedding in rows
             ]
 
@@ -489,7 +545,7 @@ class Database:
                 if rows:
                     return [
                         {
-                            "text": text,
+                            "text": decrypt_text(text, self._encryption_key),
                             "corrected_urgency": urgency,
                             "similarity": round(float(similarity), 3),
                         }
@@ -529,7 +585,7 @@ class Database:
                 query.order_by(Alert.received_at.desc(), Alert.id.desc()).limit(limit)
             ).all()
             feedback = self._latest_feedback_for(session, user_id, [row.id for row in rows])
-            return [_alert_dict(row, feedback.get(row.id)) for row in rows]
+            return [_alert_dict(row, feedback.get(row.id), self._encryption_key) for row in rows]
 
     def list_delivery_attempts(self, user_id: str, limit: int = 200) -> list[dict]:
         with self._session() as session:
@@ -539,6 +595,140 @@ class Database:
                 .order_by(DeliveryAttempt.attempted_at.desc(), DeliveryAttempt.id.desc())
                 .limit(limit)
             ).all()
-            return [{"channel": attempt.channel, "status": attempt.status, "error": attempt.error,
-                     "attempted_at": attempt.attempted_at.isoformat(), "alert": _alert_dict(alert)}
-                    for attempt, alert in rows]
+            return [
+                {
+                    "channel": attempt.channel,
+                    "status": attempt.status,
+                    "error": attempt.error,
+                    "attempted_at": attempt.attempted_at.isoformat(),
+                    "alert": _alert_dict(alert, encryption_key=self._encryption_key),
+                }
+                for attempt, alert in rows
+            ]
+
+    def list_api_keys(self, user_id: str) -> list[dict]:
+        with self._session() as session:
+            rows = session.scalars(
+                select(UserApiKey)
+                .where(UserApiKey.user_id == user_id, UserApiKey.is_active.is_(True))
+                .order_by(UserApiKey.id.desc())
+            ).all()
+            return [
+                {
+                    "id": row.id,
+                    "label": row.label,
+                    "key_prefix": row.key_prefix,
+                    "is_active": row.is_active,
+                    "created_at": row.created_at.isoformat(),
+                    "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
+                }
+                for row in rows
+            ]
+
+    def create_api_key(
+        self,
+        user_id: str,
+        label: str,
+        key_hash: str,
+        key_prefix: str,
+        created_at: datetime,
+    ) -> dict:
+        with self._session() as session:
+            row = UserApiKey(
+                user_id=user_id,
+                label=label,
+                key_hash=key_hash,
+                key_prefix=key_prefix,
+                is_active=True,
+                created_at=created_at,
+            )
+            session.add(row)
+            session.flush()
+            return {
+                "id": row.id,
+                "label": row.label,
+                "key_prefix": row.key_prefix,
+                "is_active": row.is_active,
+                "created_at": row.created_at.isoformat(),
+                "last_used_at": None,
+            }
+
+    def revoke_api_key(self, user_id: str, key_id: int) -> bool:
+        with self._session() as session:
+            row = session.scalar(
+                select(UserApiKey).where(
+                    UserApiKey.id == key_id,
+                    UserApiKey.user_id == user_id,
+                    UserApiKey.is_active.is_(True),
+                )
+            )
+            if row is None:
+                return False
+            row.is_active = False
+            return True
+
+    def authenticate_api_key(self, key_hash: str, used_at: datetime) -> str | None:
+        with self._session() as session:
+            row = session.scalar(
+                select(UserApiKey).where(
+                    UserApiKey.key_hash == key_hash,
+                    UserApiKey.is_active.is_(True),
+                )
+            )
+            if row is None:
+                return None
+            row.last_used_at = used_at
+            return row.user_id
+
+    def list_rules(self, user_id: str) -> list[dict]:
+        with self._session() as session:
+            rows = session.scalars(
+                select(UserRule)
+                .where(UserRule.user_id == user_id)
+                .order_by(UserRule.id.desc())
+            ).all()
+            return [
+                {
+                    "id": row.id,
+                    "keyword": row.keyword,
+                    "urgency": row.urgency,
+                    "created_at": row.created_at.isoformat(),
+                }
+                for row in rows
+            ]
+
+    def create_rule(
+        self,
+        user_id: str,
+        keyword: str,
+        urgency: str,
+        created_at: datetime,
+    ) -> dict:
+        with self._session() as session:
+            row = UserRule(
+                user_id=user_id,
+                keyword=keyword.strip(),
+                urgency=urgency,
+                created_at=created_at,
+            )
+            session.add(row)
+            session.flush()
+            return {
+                "id": row.id,
+                "keyword": row.keyword,
+                "urgency": row.urgency,
+                "created_at": row.created_at.isoformat(),
+            }
+
+    def delete_rule(self, user_id: str, rule_id: int) -> bool:
+        with self._session() as session:
+            row = session.scalar(
+                select(UserRule).where(
+                    UserRule.id == rule_id,
+                    UserRule.user_id == user_id,
+                )
+            )
+            if row is None:
+                return False
+            session.delete(row)
+            return True

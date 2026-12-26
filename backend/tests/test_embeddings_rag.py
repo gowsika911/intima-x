@@ -98,7 +98,10 @@ def test_embedding_rag_ranks_feedback_and_survives_unavailable_model(monkeypatch
     fallback_alert = client.post(
         "/alerts",
         headers=headers,
-        json={"text": "Campus gate 2 maintenance notice"},
+        json={
+            "text": "Campus gate 2 maintenance notice",
+            "received_at": "2026-05-01T14:00:00",
+        },
     )
     assert fallback_alert.status_code == 201
     assert fallback_alert.json()["status"] == "delivered"

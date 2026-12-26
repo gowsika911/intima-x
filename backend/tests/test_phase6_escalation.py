@@ -113,7 +113,10 @@ def test_daily_digest_and_backoff_retry(tmp_path):
     low = client.post(
         "/alerts",
         headers=headers,
-        json={"text": "Weekend sale: 50% discount"},
+        json={
+            "text": "Weekend sale: 50% discount",
+            "received_at": datetime(2026, 12, 25, 11, 0).isoformat(),
+        },
     )
     assert low.status_code == 201
     assert low.json()["status"] == "digest_pending"

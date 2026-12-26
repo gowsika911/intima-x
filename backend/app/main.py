@@ -1,5 +1,7 @@
 import asyncio
+import hashlib
 import hmac
+import secrets
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from typing import Annotated
@@ -56,6 +58,17 @@ class QuietHoursIn(BaseModel):
 class PreferencesIn(QuietHoursIn):
     digest_enabled: bool = True
     escalation_delay_seconds: int = Field(default=300, ge=1, le=86400)
+    phone_number: str | None = Field(default=None, max_length=32)
+    fcm_token: str | None = Field(default=None, max_length=512)
+
+
+class RuleIn(BaseModel):
+    keyword: str = Field(min_length=2, max_length=100)
+    urgency: str = Field(pattern="^(critical|high|normal|low)$")
+
+
+class ApiKeyIn(BaseModel):
+    label: str = Field(min_length=1, max_length=80)
 
 
 class FeedbackIn(BaseModel):
@@ -67,8 +80,11 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
                database_url: str | None = None, create_schema: bool = False) -> FastAPI:
     config = settings or get_settings()
     legacy = db_path is not None
-    db = Database(db_path or database_url or config.database_url,
-                  create_schema=create_schema or legacy)
+    db = Database(
+        db_path or database_url or config.database_url,
+        create_schema=create_schema or legacy,
+        encryption_key=config.data_encryption_key,
+    )
     limiter = Limiter(key_func=get_remote_address)
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -191,14 +207,29 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
     @app.post("/ingest", status_code=201)
     @limiter.limit("60/minute")
     def ingest(request: Request, payload: AlertIn, x_api_key: str | None = Header(default=None)):
-        if not config.ingestion_api_key or not x_api_key or not hmac.compare_digest(
-                x_api_key, config.ingestion_api_key):
+        if not x_api_key:
             raise HTTPException(401, "Invalid ingestion API key")
-        if db.find_user(config.ingestion_user_id) is None:
-            db.create_user(config.ingestion_user_id,
-                           config.ingestion_user_id + "@service.invalid", "!")
-        return process_alert(db, config.ingestion_user_id, payload.source, payload.text,
-                             payload.received_at or datetime.now(), payload.simulate_failures)
+        if config.ingestion_api_key and hmac.compare_digest(
+            x_api_key, config.ingestion_api_key
+        ):
+            target_user_id = config.ingestion_user_id
+            if db.find_user(target_user_id) is None:
+                db.create_user(target_user_id, f"{target_user_id}@service.invalid", "!")
+        else:
+            key_hash = hashlib.sha256(x_api_key.encode("utf-8")).hexdigest()
+            matched_user = db.authenticate_api_key(key_hash, datetime.now())
+            if matched_user is None:
+                raise HTTPException(401, "Invalid ingestion API key")
+            target_user_id = matched_user
+        return process_alert(
+            db,
+            target_user_id,
+            payload.source,
+            payload.text,
+            payload.received_at or datetime.now(),
+            payload.simulate_failures,
+            settings=config,
+        )
 
     @app.get("/alerts")
     def list_alerts(
@@ -282,7 +313,46 @@ def create_app(db_path: str | None = None, *, settings: Settings | None = None,
             quiet_end=payload.quiet_end,
             digest_enabled=payload.digest_enabled,
             escalation_delay_seconds=payload.escalation_delay_seconds,
+            phone_number=payload.phone_number,
+            fcm_token=payload.fcm_token,
         )
+
+    @app.get("/users/me/rules")
+    def list_rules(user_id: str = Depends(current_user)):
+        return db.list_rules(user_id)
+
+    @app.post("/users/me/rules", status_code=201)
+    def create_rule(payload: RuleIn, user_id: str = Depends(current_user)):
+        return db.create_rule(user_id, payload.keyword, payload.urgency, datetime.now())
+
+    @app.delete("/users/me/rules/{rule_id}")
+    def delete_rule(rule_id: int, user_id: str = Depends(current_user)):
+        if not db.delete_rule(user_id, rule_id):
+            raise HTTPException(404, "Rule not found")
+        return {"deleted": True, "id": rule_id}
+
+    @app.get("/users/me/api-keys")
+    def list_api_keys(user_id: str = Depends(current_user)):
+        return db.list_api_keys(user_id)
+
+    @app.post("/users/me/api-keys", status_code=201)
+    def create_api_key(payload: ApiKeyIn, user_id: str = Depends(current_user)):
+        raw_key = f"ix_{secrets.token_urlsafe(24)}"
+        key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+        record = db.create_api_key(
+            user_id,
+            payload.label.strip(),
+            key_hash,
+            raw_key[:10],
+            datetime.now(),
+        )
+        return record | {"api_key": raw_key}
+
+    @app.delete("/users/me/api-keys/{key_id}")
+    def revoke_api_key(key_id: int, user_id: str = Depends(current_user)):
+        if not db.revoke_api_key(user_id, key_id):
+            raise HTTPException(404, "API key not found")
+        return {"revoked": True, "id": key_id}
 
     @app.post("/users/me/release")
     def release_user_alerts(now: datetime | None = None, user_id: str = Depends(current_user)):

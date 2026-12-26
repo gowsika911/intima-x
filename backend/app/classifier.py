@@ -134,12 +134,22 @@ def _ollama_classify(text: str, examples: list[dict] | None = None) -> str | Non
         return None
 
 
+FEEDBACK_OVERRIDE_THRESHOLD = 0.88
+
+
 def classify(
     text: str,
     feedback_examples: list[dict] | None = None,
     query_embedding: list[float] | None = None,
+    custom_rules: list[dict] | None = None,
 ) -> Classification:
     lowered = text.lower()
+    for rule_item in custom_rules or []:
+        keyword = str(rule_item.get("keyword", "")).strip().lower()
+        urgency = str(rule_item.get("urgency", ""))
+        if keyword and keyword in lowered and urgency in VALID_URGENCIES:
+            return Classification(urgency, f"user_rule:{keyword}", needs_ml=False)
+
     for urgency, rules in (
         ("critical", CRITICAL_RULES),
         ("high", HIGH_RULES),
@@ -148,6 +158,16 @@ def classify(
         rule = _find_rule(lowered, rules)
         if rule:
             return Classification(urgency, rule, needs_ml=False)
+
+    ranked_feedback = _relevant_feedback(
+        text, feedback_examples, query_embedding=query_embedding
+    )
+    if ranked_feedback:
+        top = ranked_feedback[0]
+        similarity = float(top.get("similarity") or 0.0)
+        corrected = str(top.get("corrected_urgency", ""))
+        if similarity >= FEEDBACK_OVERRIDE_THRESHOLD and corrected in VALID_URGENCIES:
+            return Classification(corrected, f"feedback_rag:{similarity:.3f}", needs_ml=False)
 
     model = _load_model()
     if model is not None:
@@ -162,9 +182,6 @@ def classify(
         except Exception:
             logger.exception("Urgency ML prediction failed; using fallback.")
 
-    ranked_feedback = _relevant_feedback(
-        text, feedback_examples, query_embedding=query_embedding
-    )
     llm_urgency = _ollama_classify(text, ranked_feedback)
     if llm_urgency:
         return Classification(llm_urgency, "ollama", needs_ml=False)
