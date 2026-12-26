@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     embedding_dim: int = Field(default=384, ge=64, le=4096)
     semantic_duplicate_threshold: float = Field(default=0.86, ge=0.5, le=0.99)
 
+    # Optional encryption at rest (Fernet base64 key; blank = plaintext)
+    data_encryption_key: str = ""
+
     # Optional real delivery providers (Simulated adapters are used by default)
     smtp_host: str = ""
     smtp_port: int = Field(default=587, ge=1, le=65535)
@@ -41,6 +44,10 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_use_tls: bool = True
     webpush_endpoint: str = ""
+    fcm_server_key: str = ""
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
 

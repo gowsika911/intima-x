@@ -44,7 +44,13 @@ def process_alert(
     user = db.get_user(user_id)
     query_embedding = embed_text(text, kind="query")
     feedback = db.relevant_feedback(user_id, query_embedding, limit=3)
-    classification = classify(text, feedback, query_embedding=query_embedding)
+    custom_rules = db.list_rules(user_id)
+    classification = classify(
+        text,
+        feedback,
+        query_embedding=query_embedding,
+        custom_rules=custom_rules,
+    )
     since = (now - timedelta(minutes=DEDUPE_WINDOW_MINUTES)).isoformat()
     recent = db.recent_alerts(user_id, since)
     duplicate = find_duplicate(

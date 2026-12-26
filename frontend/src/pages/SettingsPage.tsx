@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Copy, KeyRound, Plus, Trash2 } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -14,12 +15,23 @@ import {
 } from '../components/ui'
 import { STRINGS } from '../content/strings'
 import {
+  INGEST_WEBHOOK_URL,
+  createApiKey,
+  createRule,
+  deleteRule,
+  getApiKeys,
   getChannels,
   getProfile,
+  getRules,
+  revokeApiKey,
   sendDailyDigest,
   updatePreferences,
+  type AlertRecord,
   type ChannelStatus,
+  type CreatedApiKey,
+  type UserApiKey,
   type UserProfile,
+  type UserRule,
 } from '../lib/api'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 
@@ -28,6 +40,13 @@ const TIMEZONES = [
   { value: 'UTC', label: 'UTC (Coordinated Universal Time)' },
   { value: 'America/New_York', label: 'America/New_York (ET)' },
   { value: 'Europe/London', label: 'Europe/London (GMT/BST)' },
+]
+
+const URGENCY_OPTIONS = [
+  { value: 'critical', label: 'Critical' },
+  { value: 'high', label: 'High' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'low', label: 'Low' },
 ]
 
 export default function SettingsPage() {
@@ -45,6 +64,16 @@ export default function SettingsPage() {
   )
   const [digestEnabled, setDigestEnabled] = useState(true)
   const [escalationDelay, setEscalationDelay] = useState(300)
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [fcmToken, setFcmToken] = useState('')
+  const [rules, setRules] = useState<UserRule[]>([])
+  const [ruleKeyword, setRuleKeyword] = useState('')
+  const [ruleUrgency, setRuleUrgency] = useState<AlertRecord['urgency']>('critical')
+  const [ruleBusy, setRuleBusy] = useState(false)
+  const [apiKeys, setApiKeys] = useState<UserApiKey[]>([])
+  const [keyLabel, setKeyLabel] = useState('Android Notification Listener')
+  const [keyBusy, setKeyBusy] = useState(false)
+  const [newApiKey, setNewApiKey] = useState<CreatedApiKey | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [digestBusy, setDigestBusy] = useState(false)
@@ -52,14 +81,18 @@ export default function SettingsPage() {
   const [error, setError] = useState('')
 
   const fetchSettings = useCallback(() => {
-    return Promise.all([getProfile(), getChannels()])
-      .then(([data, channelList]) => {
+    return Promise.all([getProfile(), getChannels(), getRules(), getApiKeys()])
+      .then(([data, channelList, ruleList, keyList]) => {
         setProfile(data)
         setStart(data.quiet_start)
         setEnd(data.quiet_end)
         setDigestEnabled(data.digest_enabled ?? true)
         setEscalationDelay(data.escalation_delay_seconds ?? 300)
+        setPhoneNumber(data.phone_number ?? '')
+        setFcmToken(data.fcm_token ?? '')
         setChannels(channelList)
+        setRules(ruleList)
+        setApiKeys(keyList)
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false))
@@ -87,6 +120,8 @@ export default function SettingsPage() {
         quiet_end: end,
         digest_enabled: digestEnabled,
         escalation_delay_seconds: Number(escalationDelay) || 300,
+        phone_number: phoneNumber.trim() || null,
+        fcm_token: fcmToken.trim() || null,
       })
       setProfile(updated)
       setToast(STRINGS.toasts.quietHoursSaved)
@@ -113,6 +148,70 @@ export default function SettingsPage() {
     } finally {
       setDigestBusy(false)
     }
+  }
+
+  async function handleAddRule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!ruleKeyword.trim()) return
+    setRuleBusy(true)
+    setError('')
+    setToast('')
+    try {
+      const created = await createRule(ruleKeyword.trim(), ruleUrgency)
+      setRules((prev) => [created, ...prev])
+      setRuleKeyword('')
+      setToast('Custom rule added')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create rule.')
+    } finally {
+      setRuleBusy(false)
+    }
+  }
+
+  async function handleDeleteRule(ruleId: number) {
+    setError('')
+    try {
+      await deleteRule(ruleId)
+      setRules((prev) => prev.filter((item) => item.id !== ruleId))
+      setToast('Custom rule removed')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to remove rule.')
+    }
+  }
+
+  async function handleCreateKey(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!keyLabel.trim()) return
+    setKeyBusy(true)
+    setError('')
+    setToast('')
+    try {
+      const created = await createApiKey(keyLabel.trim())
+      setNewApiKey(created)
+      setApiKeys((prev) => [created, ...prev])
+      setToast('API key generated')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to generate API key.')
+    } finally {
+      setKeyBusy(false)
+    }
+  }
+
+  async function handleRevokeKey(keyId: number) {
+    setError('')
+    try {
+      await revokeApiKey(keyId)
+      setApiKeys((prev) => prev.filter((item) => item.id !== keyId))
+      if (newApiKey?.id === keyId) setNewApiKey(null)
+      setToast('API key revoked')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to revoke API key.')
+    }
+  }
+
+  function handleCopy(value: string, label: string) {
+    void navigator.clipboard?.writeText(value)
+    setToast(`${label} copied`)
   }
 
   return (
@@ -184,6 +283,24 @@ export default function SettingsPage() {
                   onChange={setDigestEnabled}
                 />
 
+                <div className="ix-ws-two-col">
+                  <Input
+                    label="Phone number (SMS)"
+                    type="tel"
+                    placeholder="+919876543210"
+                    value={phoneNumber}
+                    onChange={(event) => setPhoneNumber(event.target.value)}
+                    hint="Used by the SMS escalation adapter when Twilio is configured."
+                  />
+                  <Input
+                    label="FCM device token"
+                    placeholder="Optional Firebase Cloud Messaging token"
+                    value={fcmToken}
+                    onChange={(event) => setFcmToken(event.target.value)}
+                    hint="Target mobile device token for FCM push delivery."
+                  />
+                </div>
+
                 {error && <Toast kind="error" message={error} onDismiss={() => setError('')} />}
 
                 <div className="ix-ws-toolbar">
@@ -242,6 +359,160 @@ export default function SettingsPage() {
               </div>
             </Card>
           </div>
+        </div>
+      )}
+
+      {!loading && profile && (
+        <div className="ix-ws-split">
+          <Card>
+            <h2 style={{ margin: '0 0 8px', fontSize: 20, color: 'var(--ix-navy)' }}>
+              Custom keyword rules
+            </h2>
+            <p style={{ margin: '0 0 16px', fontSize: 14, color: 'var(--ix-text-soft)' }}>
+              Match incoming alert text against your own keywords before ML or Ollama classification.
+            </p>
+            <form className="ix-ws-form" onSubmit={handleAddRule}>
+              <div className="ix-ws-two-col">
+                <Input
+                  label="Keyword or phrase"
+                  placeholder="e.g. hostel gate, exam hall"
+                  value={ruleKeyword}
+                  onChange={(event) => setRuleKeyword(event.target.value)}
+                  required
+                />
+                <Select
+                  label="Assign urgency"
+                  value={ruleUrgency}
+                  onChange={(event) => setRuleUrgency(event.target.value as AlertRecord['urgency'])}
+                  options={URGENCY_OPTIONS}
+                />
+              </div>
+              <div className="ix-ws-toolbar">
+                <Button type="submit" loading={ruleBusy}>
+                  <Plus size={16} strokeWidth={2} />
+                  Add rule
+                </Button>
+              </div>
+            </form>
+
+            <div className="ix-ws-stack" style={{ gap: 8, marginTop: 16 }}>
+              {rules.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 14, color: 'var(--ix-text-soft)' }}>
+                  No custom rules configured yet.
+                </p>
+              ) : (
+                rules.map((rule) => (
+                  <div className="ix-sim-item" key={rule.id}>
+                    <div className="ix-sim-item-copy">
+                      <strong>{rule.keyword}</strong>
+                      <small>Overrides classifier with {rule.urgency} urgency</small>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Badge variant={rule.urgency}>{rule.urgency}</Badge>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Delete rule ${rule.keyword}`}
+                        onClick={() => void handleDeleteRule(rule.id)}
+                      >
+                        <Trash2 size={16} strokeWidth={2} />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <h2 style={{ margin: '0 0 8px', fontSize: 20, color: 'var(--ix-navy)' }}>
+              Webhook and API keys
+            </h2>
+            <p style={{ margin: '0 0 16px', fontSize: 14, color: 'var(--ix-text-soft)' }}>
+              Connect an Android Notification Listener service or external website using your scoped webhook key.
+            </p>
+            <div className="ix-sim-item" style={{ marginBottom: 16 }}>
+              <div className="ix-sim-item-copy">
+                <strong>Ingestion webhook URL</strong>
+                <small style={{ wordBreak: 'break-all' }}>{INGEST_WEBHOOK_URL}</small>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopy(INGEST_WEBHOOK_URL, 'Webhook URL')}
+              >
+                <Copy size={16} strokeWidth={2} />
+                Copy
+              </Button>
+            </div>
+
+            <form className="ix-ws-form" onSubmit={handleCreateKey}>
+              <Input
+                label="Integration label"
+                placeholder="e.g. Android Notification Listener"
+                value={keyLabel}
+                onChange={(event) => setKeyLabel(event.target.value)}
+                required
+              />
+              <div className="ix-ws-toolbar">
+                <Button type="submit" loading={keyBusy}>
+                  <KeyRound size={16} strokeWidth={2} />
+                  Generate API key
+                </Button>
+              </div>
+            </form>
+
+            {newApiKey && (
+              <div
+                className="ix-sim-item"
+                style={{
+                  marginTop: 16,
+                  border: '1px solid var(--ix-blue)',
+                  background: 'rgba(10, 108, 220, 0.06)',
+                }}
+              >
+                <div className="ix-sim-item-copy">
+                  <strong>New key (shown once): {newApiKey.label}</strong>
+                  <small style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                    {newApiKey.api_key}
+                  </small>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleCopy(newApiKey.api_key, 'API key')}
+                >
+                  <Copy size={16} strokeWidth={2} />
+                  Copy key
+                </Button>
+              </div>
+            )}
+
+            <div className="ix-ws-stack" style={{ gap: 8, marginTop: 16 }}>
+              {apiKeys.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 14, color: 'var(--ix-text-soft)' }}>
+                  No active API keys yet.
+                </p>
+              ) : (
+                apiKeys.map((item) => (
+                  <div className="ix-sim-item" key={item.id}>
+                    <div className="ix-sim-item-copy">
+                      <strong>{item.label}</strong>
+                      <small>Prefix {item.key_prefix}...</small>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Revoke API key ${item.label}`}
+                      onClick={() => void handleRevokeKey(item.id)}
+                    >
+                      <Trash2 size={16} strokeWidth={2} />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
         </div>
       )}
     </div>
