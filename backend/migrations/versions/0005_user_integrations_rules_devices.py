@@ -1,12 +1,12 @@
 """Add user device targets, per-user API keys, and custom keyword rules.
 
-Revision ID: 0005_user_integrations_rules_devices
+Revision ID: 0005_integrations_rules_devices
 Revises: 0004_escalation_digest_backoff
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0005_user_integrations_rules_devices"
+revision = "0005_integrations_rules_devices"
 down_revision = "0004_escalation_digest_backoff"
 branch_labels = None
 depends_on = None
