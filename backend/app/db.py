@@ -179,6 +179,10 @@ class Database:
             path = Path(url_or_path)
             path.parent.mkdir(parents=True, exist_ok=True)
             url_or_path = f"sqlite:///{path.as_posix()}"
+        elif url_or_path.startswith("postgres://"):
+            url_or_path = "postgresql+psycopg://" + url_or_path[len("postgres://"):]
+        elif url_or_path.startswith("postgresql://"):
+            url_or_path = "postgresql+psycopg://" + url_or_path[len("postgresql://"):]
         options: dict[str, Any] = {"pool_pre_ping": True}
         if url_or_path.endswith(":memory:"):
             options.update(connect_args={"check_same_thread": False}, poolclass=StaticPool)

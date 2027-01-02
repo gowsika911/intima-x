@@ -65,7 +65,7 @@ def _build_stream() -> list[tuple[str, str, datetime, list[str]]]:
         ))
 
     # 4 near-duplicates within 30-min window
-    near_items = [
+    near_items: list[tuple[str, str, datetime, list[str]]] = [
         ("lms", "Reminder: assignment due today at 5 PM!", day + timedelta(minutes=10), []),
         ("lms", "Exam hall ticket is released today", day + timedelta(minutes=11), []),
         ("monitoring", "Server down in production cluster!", day + timedelta(minutes=12), []),
@@ -74,7 +74,7 @@ def _build_stream() -> list[tuple[str, str, datetime, list[str]]]:
     stream.extend(near_items)
 
     # 6 night-time non-critical alerts (held until 07:00)
-    night_items = [
+    night_items: list[tuple[str, str, datetime, list[str]]] = [
         ("library", "Reading room extended until 9 PM", night, []),
         ("lms", "Lab manual PDF uploaded", night + timedelta(minutes=2), []),
         ("admin", "Tomorrow morning assembly notice", night + timedelta(minutes=4), []),
@@ -85,8 +85,12 @@ def _build_stream() -> list[tuple[str, str, datetime, list[str]]]:
     stream.extend(night_items)
 
     # 2 night-time critical alerts (must bypass quiet hours)
-    stream.append(("monitoring", "Critical outage on main router", night + timedelta(minutes=12), []))
-    stream.append(("security", "Emergency: unauthorized root login", night + timedelta(minutes=14), ["push"]))
+    stream.append(
+        ("monitoring", "Critical outage on main router", night + timedelta(minutes=12), [])
+    )
+    stream.append(
+        ("security", "Emergency: unauthorized root login", night + timedelta(minutes=14), ["push"])
+    )
     return stream
 
 
@@ -136,7 +140,9 @@ def main() -> None:
                 latencies_ms.append((time.perf_counter() - s0) * 1000.0)
             total_s = time.perf_counter() - t0
             metrics = db.metrics("eval-user")
-            released = service.release_held(db, "eval-user", datetime(2026, 12, 26, 7, 30), settings=cfg)
+            released = service.release_held(
+                db, "eval-user", datetime(2026, 12, 26, 7, 30), settings=cfg
+            )
         finally:
             db.engine.dispose()
 
