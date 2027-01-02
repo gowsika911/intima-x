@@ -120,3 +120,8 @@ Generated directly from repository source files and installed environment on `ma
 - **Stream:** 38 synthetic alerts (20 unique daytime, 6 exact duplicates, 4 near-duplicates, 6 night-time non-critical, 2 night-time critical; simulated channel failures included).
 - **Intima-X:** `38` alerts → `20` delivered, `10` suppressed, `6` held (all `6` released at `07:30`), `2` failed (all 3 channels simulated down). **Noise reduction:** `42.1%`. **Delivery success:** `90.9%` (`20 / (20 + 2)`). **Fallbacks used:** `7`. **Latency:** `239.69 ms` average, `257.38 ms` p95. **Throughput:** `4.2 alerts/s`.
 - **Push-only baseline (same 38-alert stream):** `0.0%` noise reduction, `29` delivered, `9` failed, `76.3%` delivery success.
+
+## 9. Live Cloud Deployment (Verified 2027-01-02)
+- **Frontend (Vercel):** `https://frontend-eight-snowy-51.vercel.app` (`VITE_API_BASE_URL=https://intima-x-api.onrender.com`, `frontend/vercel.json`)
+- **Backend (Render Docker):** `https://intima-x-api.onrender.com` (`GET /health` -> `200 OK`, `render.yaml`, `backend/Dockerfile`)
+- **Database (Render PostgreSQL 16):** `intima-x-db` (`alembic upgrade head` applied `0001` through `0006`, including `0003_pgvector_embeddings`)
