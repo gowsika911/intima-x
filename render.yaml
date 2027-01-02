@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: intima-x-api
+    runtime: docker
+    plan: free
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerCommand: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: intima-x-db
+          property: connectionString
+      - key: EMBEDDINGS_ENABLED
+        value: "false"
+
+databases:
+  - name: intima-x-db
+    plan: free
+    postgresMajorVersion: "16"
